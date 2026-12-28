@@ -1,0 +1,853 @@
+{
+  "format": "rosterlab:kit:1",
+  "id": "starter",
+  "title": "演练场 · 虚构数据",
+  "version": "v0",
+  "date": "2026-12-28",
+  "factions": [
+    {
+      "id": "wind",
+      "name": "风帆团",
+      "sample": {
+        "name": "侧翼穿插",
+        "units": [
+          "pilot",
+          "glider",
+          "airship",
+          "sentry"
+        ]
+      },
+      "units": [
+        {
+          "id": "pilot",
+          "name": "领航员",
+          "points": 90,
+          "count": 1,
+          "t": 4,
+          "sv": 3,
+          "w": 4,
+          "keywords": [
+            "INFANTRY",
+            "CHARACTER"
+          ],
+          "weapons": [
+            {
+              "name": "音叉弩",
+              "range": 24,
+              "a": 3,
+              "skill": 2,
+              "s": 5,
+              "ap": -1,
+              "d": 2,
+              "traits": [
+                "Precision"
+              ]
+            },
+            {
+              "name": "领航刀",
+              "range": 0,
+              "a": 4,
+              "skill": 3,
+              "s": 5,
+              "ap": -2,
+              "d": 2
+            }
+          ],
+          "inv": 5,
+          "leads": [
+            "滑翔队"
+          ]
+        },
+        {
+          "id": "glider",
+          "name": "滑翔队",
+          "points": 120,
+          "count": 5,
+          "t": 4,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "INFANTRY",
+            "BATTLELINE"
+          ],
+          "weapons": [
+            {
+              "name": "回旋枪",
+              "range": 20,
+              "a": 2,
+              "skill": 3,
+              "s": 5,
+              "ap": 0,
+              "d": 1,
+              "traits": [
+                "Assault"
+              ]
+            },
+            {
+              "name": "破风枪",
+              "range": 26,
+              "a": 2,
+              "skill": 3,
+              "s": 8,
+              "ap": -2,
+              "d": "D3",
+              "replaces": "回旋枪",
+              "per": 5,
+              "cost": 8
+            },
+            {
+              "name": "翼刃",
+              "range": 0,
+              "a": 3,
+              "skill": 3,
+              "s": 4,
+              "ap": -1,
+              "d": 1
+            }
+          ],
+          "max": 10,
+          "extraCost": 24
+        },
+        {
+          "id": "airship",
+          "name": "长尾飞艇",
+          "points": 165,
+          "count": 1,
+          "t": 8,
+          "sv": 3,
+          "w": 10,
+          "keywords": [
+            "VEHICLE",
+            "FLY"
+          ],
+          "weapons": [
+            {
+              "name": "急流炮",
+              "range": 36,
+              "a": 3,
+              "skill": 3,
+              "s": 9,
+              "ap": -3,
+              "d": "D3+2"
+            },
+            {
+              "name": "开路钩",
+              "range": 0,
+              "a": 2,
+              "skill": 4,
+              "s": 7,
+              "ap": -1,
+              "d": 2
+            }
+          ]
+        },
+        {
+          "id": "sentry",
+          "name": "哨塔步兵",
+          "points": 125,
+          "count": 5,
+          "t": 3,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "INFANTRY"
+          ],
+          "weapons": [
+            {
+              "name": "回声步枪",
+              "range": 30,
+              "a": 2,
+              "skill": 4,
+              "s": 5,
+              "ap": -1,
+              "d": 2,
+              "traits": [
+                "Heavy"
+              ]
+            },
+            {
+              "name": "短铲",
+              "range": 0,
+              "a": 2,
+              "skill": 4,
+              "s": 3,
+              "ap": 0,
+              "d": 1
+            }
+          ],
+          "core": [
+            "Stealth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basalt",
+      "name": "玄岩卫",
+      "sample": {
+        "name": "重甲推线",
+        "units": [
+          "breaker",
+          "phalanx",
+          "digger",
+          "watch"
+        ]
+      },
+      "units": [
+        {
+          "id": "breaker",
+          "name": "守关人",
+          "points": 115,
+          "count": 1,
+          "t": 6,
+          "sv": 2,
+          "w": 6,
+          "keywords": [
+            "INFANTRY",
+            "CHARACTER"
+          ],
+          "weapons": [
+            {
+              "name": "壁垒锤",
+              "range": 0,
+              "a": 5,
+              "skill": 2,
+              "s": 9,
+              "ap": -2,
+              "d": 3,
+              "traits": [
+                "Lethal Hits"
+              ]
+            },
+            {
+              "name": "石棱枪",
+              "range": 16,
+              "a": 2,
+              "skill": 3,
+              "s": 6,
+              "ap": -1,
+              "d": 2
+            }
+          ],
+          "inv": 4,
+          "leads": [
+            "石垒方阵"
+          ]
+        },
+        {
+          "id": "phalanx",
+          "name": "石垒方阵",
+          "points": 140,
+          "count": 4,
+          "t": 5,
+          "sv": 3,
+          "w": 3,
+          "keywords": [
+            "INFANTRY",
+            "BATTLELINE"
+          ],
+          "weapons": [
+            {
+              "name": "磐石枪",
+              "range": 18,
+              "a": 3,
+              "skill": 3,
+              "s": 5,
+              "ap": -1,
+              "d": 1
+            },
+            {
+              "name": "反击戟",
+              "range": 0,
+              "a": 3,
+              "skill": 3,
+              "s": 7,
+              "ap": -2,
+              "d": 2,
+              "traits": [
+                "Lance"
+              ]
+            }
+          ],
+          "inv": 5
+        },
+        {
+          "id": "digger",
+          "name": "钻地机",
+          "points": 160,
+          "count": 1,
+          "t": 10,
+          "sv": 2,
+          "w": 12,
+          "keywords": [
+            "VEHICLE"
+          ],
+          "weapons": [
+            {
+              "name": "冲击钻头",
+              "range": 0,
+              "a": 5,
+              "skill": 3,
+              "s": 13,
+              "ap": -3,
+              "d": 4
+            },
+            {
+              "name": "石屑弹幕",
+              "range": 14,
+              "a": "D6",
+              "skill": 0,
+              "s": 5,
+              "ap": 0,
+              "d": 1,
+              "traits": [
+                "Torrent"
+              ]
+            }
+          ],
+          "core": [
+            "Feel No Pain 6+"
+          ]
+        },
+        {
+          "id": "watch",
+          "name": "巡山哨",
+          "points": 85,
+          "count": 3,
+          "t": 4,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "INFANTRY"
+          ],
+          "weapons": [
+            {
+              "name": "长索弩",
+              "range": 28,
+              "a": 2,
+              "skill": 3,
+              "s": 6,
+              "ap": -2,
+              "d": 2
+            },
+            {
+              "name": "工兵斧",
+              "range": 0,
+              "a": 2,
+              "skill": 4,
+              "s": 5,
+              "ap": -1,
+              "d": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shoal",
+      "name": "潮汐盟",
+      "sample": {
+        "name": "大队包抄",
+        "units": [
+          "tide",
+          "surge",
+          "gull",
+          "foam"
+        ]
+      },
+      "units": [
+        {
+          "id": "tide",
+          "name": "领潮者",
+          "points": 65,
+          "count": 1,
+          "t": 4,
+          "sv": 4,
+          "w": 4,
+          "keywords": [
+            "INFANTRY",
+            "CHARACTER"
+          ],
+          "weapons": [
+            {
+              "name": "引潮杖",
+              "range": 0,
+              "a": 6,
+              "skill": 3,
+              "s": 6,
+              "ap": -1,
+              "d": 2
+            },
+            {
+              "name": "信号枪",
+              "range": 14,
+              "a": 2,
+              "skill": 4,
+              "s": 5,
+              "ap": 0,
+              "d": 1
+            }
+          ],
+          "leads": [
+            "浪头卫队"
+          ]
+        },
+        {
+          "id": "surge",
+          "name": "浪头卫队",
+          "points": 140,
+          "count": 14,
+          "t": 3,
+          "sv": 5,
+          "w": 1,
+          "keywords": [
+            "INFANTRY",
+            "BATTLELINE"
+          ],
+          "weapons": [
+            {
+              "name": "鱼叉",
+              "range": 14,
+              "a": 2,
+              "skill": 4,
+              "s": 4,
+              "ap": 0,
+              "d": 1
+            },
+            {
+              "name": "短钩",
+              "range": 0,
+              "a": 3,
+              "skill": 4,
+              "s": 4,
+              "ap": 0,
+              "d": 1,
+              "traits": [
+                "Sustained Hits 1"
+              ]
+            }
+          ],
+          "max": 20,
+          "extraCost": 10
+        },
+        {
+          "id": "gull",
+          "name": "白沫巨鳐",
+          "points": 185,
+          "count": 1,
+          "t": 9,
+          "sv": 3,
+          "w": 13,
+          "keywords": [
+            "MONSTER",
+            "FLY"
+          ],
+          "weapons": [
+            {
+              "name": "震荡波",
+              "range": 24,
+              "a": "2D3",
+              "skill": 4,
+              "s": 8,
+              "ap": -2,
+              "d": 3,
+              "traits": [
+                "Blast"
+              ]
+            },
+            {
+              "name": "重尾",
+              "range": 0,
+              "a": 5,
+              "skill": 3,
+              "s": 10,
+              "ap": -2,
+              "d": 3
+            }
+          ]
+        },
+        {
+          "id": "foam",
+          "name": "滩涂骑兵",
+          "points": 110,
+          "count": 5,
+          "t": 4,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "MOUNTED"
+          ],
+          "weapons": [
+            {
+              "name": "掷矛",
+              "range": 12,
+              "a": 1,
+              "skill": 3,
+              "s": 6,
+              "ap": -1,
+              "d": 2
+            },
+            {
+              "name": "浪刃",
+              "range": 0,
+              "a": 4,
+              "skill": 3,
+              "s": 5,
+              "ap": -1,
+              "d": 1,
+              "traits": [
+                "Lance"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kiln",
+      "name": "赤窑军",
+      "sample": {
+        "name": "近距突击",
+        "units": [
+          "founder",
+          "tongs",
+          "ram",
+          "spark"
+        ]
+      },
+      "units": [
+        {
+          "id": "founder",
+          "name": "火道师",
+          "points": 100,
+          "count": 1,
+          "t": 5,
+          "sv": 3,
+          "w": 5,
+          "keywords": [
+            "INFANTRY",
+            "CHARACTER"
+          ],
+          "weapons": [
+            {
+              "name": "引火器",
+              "range": 9,
+              "a": "D6+2",
+              "skill": 0,
+              "s": 5,
+              "ap": -1,
+              "d": 1,
+              "traits": [
+                "Torrent"
+              ]
+            },
+            {
+              "name": "锻台钳",
+              "range": 0,
+              "a": 4,
+              "skill": 2,
+              "s": 8,
+              "ap": -2,
+              "d": 3
+            }
+          ],
+          "inv": 5,
+          "leads": [
+            "熔炉先锋"
+          ]
+        },
+        {
+          "id": "tongs",
+          "name": "熔炉先锋",
+          "points": 125,
+          "count": 5,
+          "t": 4,
+          "sv": 3,
+          "w": 2,
+          "keywords": [
+            "INFANTRY",
+            "BATTLELINE"
+          ],
+          "weapons": [
+            {
+              "name": "短火铳",
+              "range": 14,
+              "a": 2,
+              "skill": 3,
+              "s": 5,
+              "ap": -1,
+              "d": 1
+            },
+            {
+              "name": "开山斧",
+              "range": 0,
+              "a": 4,
+              "skill": 3,
+              "s": 6,
+              "ap": -1,
+              "d": 2
+            },
+            {
+              "name": "碎砧锤",
+              "range": 0,
+              "a": 2,
+              "skill": 3,
+              "s": 9,
+              "ap": -3,
+              "d": 3,
+              "replaces": "开山斧",
+              "per": 5,
+              "cost": 12
+            }
+          ],
+          "max": 10,
+          "extraCost": 25
+        },
+        {
+          "id": "ram",
+          "name": "铁砧冲车",
+          "points": 150,
+          "count": 1,
+          "t": 9,
+          "sv": 3,
+          "w": 10,
+          "keywords": [
+            "VEHICLE"
+          ],
+          "weapons": [
+            {
+              "name": "双膛炮",
+              "range": 20,
+              "a": 2,
+              "skill": 3,
+              "s": 11,
+              "ap": -3,
+              "d": "D3+1",
+              "traits": [
+                "Melta 2"
+              ]
+            },
+            {
+              "name": "冲角",
+              "range": 0,
+              "a": 5,
+              "skill": 3,
+              "s": 9,
+              "ap": -2,
+              "d": 2,
+              "traits": [
+                "Twin-linked"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "spark",
+          "name": "飞火哨兵",
+          "points": 125,
+          "count": 5,
+          "t": 4,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "INFANTRY",
+            "FLY"
+          ],
+          "weapons": [
+            {
+              "name": "点火弹",
+              "range": 12,
+              "a": 2,
+              "skill": 4,
+              "s": 5,
+              "ap": -1,
+              "d": 1
+            },
+            {
+              "name": "短柄爪",
+              "range": 0,
+              "a": 3,
+              "skill": 3,
+              "s": 5,
+              "ap": -2,
+              "d": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zenith",
+      "name": "星轨局",
+      "sample": {
+        "name": "交叉火力",
+        "units": [
+          "scope",
+          "pin",
+          "prism",
+          "frame"
+        ]
+      },
+      "units": [
+        {
+          "id": "scope",
+          "name": "测星官",
+          "points": 80,
+          "count": 1,
+          "t": 4,
+          "sv": 3,
+          "w": 4,
+          "keywords": [
+            "INFANTRY",
+            "CHARACTER"
+          ],
+          "weapons": [
+            {
+              "name": "折光镜",
+              "range": 30,
+              "a": 3,
+              "skill": 2,
+              "s": 7,
+              "ap": -2,
+              "d": 2,
+              "traits": [
+                "Precision"
+              ]
+            },
+            {
+              "name": "短刃",
+              "range": 0,
+              "a": 3,
+              "skill": 4,
+              "s": 4,
+              "ap": 0,
+              "d": 1
+            }
+          ],
+          "leads": [
+            "光栅步兵"
+          ]
+        },
+        {
+          "id": "pin",
+          "name": "光栅步兵",
+          "points": 105,
+          "count": 5,
+          "t": 3,
+          "sv": 4,
+          "w": 2,
+          "keywords": [
+            "INFANTRY",
+            "BATTLELINE"
+          ],
+          "weapons": [
+            {
+              "name": "脉动弓",
+              "range": 26,
+              "a": 2,
+              "skill": 3,
+              "s": 5,
+              "ap": -1,
+              "d": 1,
+              "traits": [
+                "Rapid Fire 1"
+              ]
+            },
+            {
+              "name": "弓臂",
+              "range": 0,
+              "a": 2,
+              "skill": 5,
+              "s": 3,
+              "ap": 0,
+              "d": 1
+            }
+          ]
+        },
+        {
+          "id": "prism",
+          "name": "棱镜炮台",
+          "points": 180,
+          "count": 1,
+          "t": 9,
+          "sv": 3,
+          "w": 11,
+          "keywords": [
+            "VEHICLE"
+          ],
+          "weapons": [
+            {
+              "name": "主镜",
+              "range": 44,
+              "a": 2,
+              "skill": 3,
+              "s": 14,
+              "ap": -4,
+              "d": "D6+1",
+              "traits": [
+                "Heavy"
+              ]
+            },
+            {
+              "name": "散射镜",
+              "range": 24,
+              "a": 6,
+              "skill": 4,
+              "s": 6,
+              "ap": -1,
+              "d": 2,
+              "traits": [
+                "Twin-linked"
+              ]
+            },
+            {
+              "name": "底盘",
+              "range": 0,
+              "a": 3,
+              "skill": 5,
+              "s": 6,
+              "ap": 0,
+              "d": 1
+            }
+          ]
+        },
+        {
+          "id": "frame",
+          "name": "折跃甲",
+          "points": 135,
+          "count": 3,
+          "t": 5,
+          "sv": 3,
+          "w": 3,
+          "keywords": [
+            "INFANTRY",
+            "FLY"
+          ],
+          "weapons": [
+            {
+              "name": "双束枪",
+              "range": 20,
+              "a": 3,
+              "skill": 4,
+              "s": 7,
+              "ap": -2,
+              "d": 2,
+              "traits": [
+                "Sustained Hits 1"
+              ]
+            },
+            {
+              "name": "折刃",
+              "range": 0,
+              "a": 2,
+              "skill": 4,
+              "s": 5,
+              "ap": -1,
+              "d": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
