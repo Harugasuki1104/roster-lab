@@ -1,39 +1,60 @@
 import {btn,h} from './html.mjs';
-import {release} from './online-source.mjs';
-const link=(url,label)=>`<a href="${url}" rel="noopener noreferrer" target="_blank">${label} ↗</a>`;
+import {release,compareVersions} from './source-index.mjs';
+import {appVersion,repoURL,checkAppRow} from './app-release.mjs';
+const link=(url,label)=>`<a href="${h(url)}" rel="noopener noreferrer" target="_blank">${h(label)} ↗</a>`;
 export function sourceCredit(){
  return link('https://40kdc.alpacasoft.dev/','Powered by 40kdc-data')
 }
 export function sourceAction(ctx){
- if(ctx.portable||ctx.online)return '';
+ if(ctx.portable)return '';
+ if(ctx.online)return btn('online','更新数据','','primary');
  return ctx.cached?btn('cached','使用已下载数据','','primary'):btn('online','一键获取真实数据','','primary')
 }
 function attribution(){
  return `<p class="src-license">${sourceCredit()}<br>© 2026 Alpaca Software 与 40kdc 社区贡献者。社区整理内容依 ${link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')} 使用。本机筛选、转换并补充部分中文别名。原作权利由各权利方保留。</p>`
 }
-export function sourcePanel(ctx){
- if(ctx.portable)return ctx.online?attribution():'';
- const main=ctx.cached||ctx.online?btn('online','重新下载同一版','','secondary'):sourceAction(ctx);
- return `<section class="src-panel">
- <div class="src-heading"><div><h3>实战数据</h3><small>11 版　·　${release.date}　·　2.36 MB</small></div>
- ${ctx.online?'<span class="src-chip">正在使用</span>':ctx.cached?'<span class="src-chip">已下载</span>':''}</div>
- <p>按需从 ${link('https://pypi.org/project/wh40kdc/'+release.version+'/','PyPI')} 获取社区版 wh40kdc ${release.version}。校验后可离线使用，不会上传军表，也不会后台更新。</p>
- <div class="pack-ops">${ctx.cached&&!ctx.online?sourceAction(ctx):''}${main}${btn('choosearchive','选择已下载的压缩包')}</div>
- <details class="src-more"><summary>内容范围与离线下载</summary>
- <p>包含有分值的常规单位、武器档位、配装、团策与强化。不含传奇和巡逻队专用卡。保留英文名和部分中文别名。特殊编组和未实现的条件请对照原卡。</p>
- <p>实卡与演练各提供五份小型试算表。上位表请点「赛事参考」。部分特保和武器档已按同版资料修正，详见${link('https://github.com/Harugasuki1104/roster-lab/blob/v0.2.0/PACKS.md','版本核对记录')}。Wolf Guard Headtakers 的分数需人工确认。</p>
- <p>也可用浏览器${link(release.url,'下载原文件')}，在这里选择 ${release.name}，无需解压。</p>
- <small>SHA-256　<code>${release.sha}</code></small></details>
- ${attribution()}</section>`
+const project='https://pypi.org/project/wh40kdc/';
+const size=i=>(i.bytes/1e6).toFixed(2)+' MB';
+function archiveFor(ctx){
+ const i=ctx.installed;
+ if(ctx.offered&&(!i||compareVersions(ctx.offered.version,i.version)>0))return ctx.offered;
+ return i||release
 }
-export function sourceProgress(){
+export function sourcePanel(ctx){
+ if(ctx.portable)return (ctx.online?attribution():'')+checkAppRow();
+ const info=ctx.installed,prev=ctx.previous,disk=archiveFor(ctx);
+ const newer=prev&&info&&compareVersions(prev.version,info.version)>0;
+ const tag=ctx.online?'正在使用':ctx.cached?'已下载':info?'待恢复':'按需下载';
+ const source=info?`<div class="src-values"><div><small>规则日期 · 11 版</small><b>${h(info.date)}</b></div><div><small>社区数据包</small><b>${link(project+info.version+'/','wh40kdc '+info.version)}</b></div></div>`:
+  `<p>从 ${link(project,'PyPI')} 读取最新稳定版，检查版本、文件校验值和数据结构。基础版 ${h(release.version)} 约 ${size(release)}。</p>`;
+ const note=ctx.online?'点击后检查新版。有兼容更新时自动下载并重算军表分数，保留手填分数。':ctx.cached?'打开已下载的实战库后，可在首页更新数据。':'获取完成后可离线建表和计算。';
+ return `<section class="src-panel">
+ <div class="src-heading"><h3>实战数据</h3><span class="src-chip">${tag}</span></div>
+ ${source}<p>${note}不会后台更新或上传军表。</p>
+ <div class="pack-ops">${sourceAction(ctx)}${btn('choosearchive','选择已下载的压缩包')}</div>
+ ${ctx.online&&prev?`<div class="src-history"><div><b>${newer?'较新版':'上一版'}　${h(prev.version)} · ${h(prev.date)}</b>${ctx.summary?`<small>${h(ctx.summary)}</small>`:''}</div>${btn('rollback',newer?'恢复较新版':'回退上一版')}</div>`:''}
+ <details class="src-more"><summary>数据范围与离线导入</summary>
+ <p>包含有分值的常规单位、武器档位、配装、团策与强化。不含传奇和巡逻队专用卡。保留英文名和部分中文别名。特殊编组和未实现的条件请对照原卡。</p>
+ <p>数据日期取自社区包的单位价目。官方 FAQ 与社区更新可能有时间差。实卡与演练各提供五份小型试算表。${info?.version===release.version?'Wolf Guard Headtakers 的分数需人工确认。':''}${link(repoURL+'/blob/v'+appVersion+'/PACKS.md','核对记录')}</p>
+ <p>${link(disk.url,'下载 '+disk.name)}（${size(disk)}），选择原文件即可，无需解压。导入只接受已取得校验值的版本。首次导入新版前请先在本机点击更新，读取版本索引。</p>
+ <small>压缩包 SHA-256　<code>${h(disk.sha)}</code></small></details>
+ ${attribution()}</section>${checkAppRow()}`
+}
+export function sourceProgress(ctx,action){
+ const local=['rollback','cached','archive'].includes(action);
  return `<div class="src-progress"><p id="source-status" role="status" aria-live="polite">正在准备…</p>
  <progress id="source-meter" value="0" max="100" aria-label="数据准备进度"></progress>
- <small>${sourceCredit()}　·　${release.date}</small>
- <p>校验完成后自动切换。原有军表会保存在各自的数据包中。</p></div>`
+ <small>${sourceCredit()}${ctx.installed?'　·　当前 '+h(ctx.installed.version):''}</small>
+ <p>${local?'正在检查本机数据。':'仅在有兼容新版时下载数据包。'}校验通过后自动切换，原军表会保留。</p></div>`
+}
+export function sourceCurrent(info){
+ return `<div class="src-panel src-ok" role="status"><span class="src-chip">已是最新数据</span>
+ <h3>11 版 · ${h(info.date)}</h3><p>${link(project+info.version+'/','wh40kdc '+info.version)} 已在本机保存，本次没有重复下载压缩包。</p>
+ <small>以上是社区包中的规则日期。官方 FAQ 发布后，社区整理可能稍有延迟。</small></div>`
 }
 export function sourceFailure(msg,ctx){
+ const disk=archiveFor(ctx);
  return `<div class="src-error" role="alert"><strong>未切换数据包</strong><p>${h(msg)}</p>当前军表和数据仍可使用。</div>
- <p>若无法直接联网，可${link(release.url,'用浏览器下载原文件')}，再选择压缩包。无需解压。</p>
- <div class="pack-ops">${btn('online','重新下载','','primary')}${btn('choosearchive','选择已下载的压缩包')}${ctx.cached&&!ctx.online?sourceAction(ctx):''}</div>${attribution()}`
+ <p>若无法直接联网，可${link(disk.url,'用浏览器下载 '+disk.name)}，再选择压缩包。无需解压。</p>
+ <div class="pack-ops">${btn('online','重试','','primary')}${btn('choosearchive','选择已下载的压缩包')}${!ctx.installed?btn('baseline','获取基础版 · '+release.date):''}${ctx.cached&&!ctx.online?sourceAction(ctx):''}</div>${checkAppRow()}${attribution()}`
 }

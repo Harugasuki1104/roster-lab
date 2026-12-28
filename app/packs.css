@@ -35,17 +35,63 @@ dialog[data-panel="packs"]{max-width:min(740px,calc(100vw - 24px))}
  .pack-strip>div:first-child{min-width:0;overflow-wrap:anywhere}
  .pack-strip a{display:inline-block;padding-block:4px}
 }
-@media(max-width:359px){.pack-strip>div:last-child>.primary{width:100%}}
 
-@media(max-width:760px){
- .pack-strip a{min-height:24px}
- .pack-strip.src-ready{display:grid;grid-template-columns:1fr auto;column-gap:8px}
- .pack-strip.src-ready>div:first-child{display:contents}
- .src-ready strong{grid-area:1 / 1}.src-ready small{grid-area:2 / 1 / 3 / -1}
- .pack-strip.src-ready>div:last-child{grid-area:1 / 2;flex-wrap:nowrap;gap:4px}
- .pack-strip.src-ready button{min-height:38px}
+/* The application and the rules catalog have separate update actions. */
+.top .app-check{display:inline-flex;align-items:center;gap:6px;padding:7px 0;color:#c2d6d8;font-size:13px;font-weight:550;white-space:nowrap;flex:none}
+.top .app-check:hover,.top .app-check:focus-visible{color:#f1c68b}
+.top .app-check svg{flex:none}
+.src-values{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.src-values>div{background:#f1f6f5;border-radius:9px;padding:11px 14px;display:grid;gap:5px;min-width:0}
+.src-values b{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.src-history,.rl-release-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;justify-content:space-between}
+.src-history{padding:13px 0 0;margin-top:15px;border-top:1px solid #dce7e5;font-size:14px}
+.src-history>div{flex:1 1 230px}.src-history b{font-size:14px}
+.src-history small,.rl-release-row small{display:block;line-height:1.6;margin-top:4px;font-size:13px;color:#526d78;overflow-wrap:anywhere}
+.rl-release-row{padding:4px 0 17px;border-bottom:1px solid #dce7e5;margin:8px 0 20px}
+.rl-release-row>div:last-child{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.rl-release-link,.rl-release-view a{color:#08665f;font-weight:600;text-underline-offset:3px}
+.rl-release-view p,.src-ok{line-height:1.7}
+.rl-release-view .rl-release-link{padding:10px 16px;background:#08665f;color:#fff;text-decoration:none;border-radius:9px}
+.rl-release-view h3,.src-ok h3{color:#143841;margin:10px 0}
+.src-ok{margin-bottom:0}.src-ok p{margin:4px 0 12px}
+@media(min-width:901px) and (max-width:1220px){
+ .top{gap:14px}.top nav{margin-left:0;gap:4px}.top nav button{padding:0 11px}
+ .top .app-check{font-size:12px}.top .dark{white-space:nowrap}
 }
-@media(max-width:369px){
- .pack-strip.src-ready{display:flex}
- .pack-strip.src-ready>div:first-child{display:grid}
+@media(max-width:900px){
+ .top .app-check{min-width:40px;min-height:44px;justify-content:center;padding:0;gap:4px;font-size:13px}
+ .top .app-check svg{width:18px;height:18px}
+}
+@media(max-width:760px){
+ .src-panel{margin-bottom:14px}.src-panel p{font-size:14px}
+ .src-values{gap:7px}.src-values>div{padding:10px;gap:3px}.src-values b{font-size:13px;align-self:center}
+ .src-values>div a{min-height:0}.src-values small{font-size:11px}
+ .rl-release-row{gap:7px;padding:6px 0 14px}
+ .rl-release-row>div:last-child{gap:6px 12px;font-size:13px}.rl-release-row button{font-size:13px;padding-inline:10px}
+ .pack-strip a{min-height:24px}
+ .pack-strip.src-ready>div:last-child{justify-content:flex-end;flex:1 1 100%;gap:4px}
+ .pack-strip.src-ready>div:last-child>.primary{min-width:84px}
+ .pack-strip.src-ready>div:first-child{display:grid;gap:3px}
+ .pack-strip.src-ready small{line-height:1.6}
+ .src-history,.src-history small{font-size:13px;gap:8px}
+}
+@media(max-width:480px){
+ .top .app-check svg{display:none}.top{gap:4px}.top .app-check{font-size:12px;min-width:50px}
+ .top #save{flex:none;white-space:nowrap}
+ .rl-release-row>div:last-child{justify-content:space-between;width:100%}
+}
+@media(max-width:390px){
+ .top #save:after{display:none}
+ .top .dark .pico{display:none}
+ .top .dark{font-size:12px}
+ .top .app-check{padding:0 3px}
+}
+.pack-numbers{display:flex;align-items:baseline;gap:5px 18px;flex-wrap:wrap;margin:8px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
+.pack-numbers>span{white-space:nowrap}
+@media(max-width:480px){.pack-numbers{font-size:12px;gap:5px 12px}.pack-current{padding:12px}.rl-release-view p{font-size:14px}}
+@media(max-width:359px){
+ .pack-strip:not(.src-ready)>div:last-child>.primary{width:100%}
+ .top .app-check{min-width:34px}.top{gap:4px}
+ .src-values{grid-template-columns:1fr}
+ .src-values>div{display:flex;align-items:center;justify-content:space-between}
 }

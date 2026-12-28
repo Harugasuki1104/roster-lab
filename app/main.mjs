@@ -9,8 +9,9 @@ import {syncMandatory,mandatoryFor,promotion,marksFor} from './upgrades.mjs';
 import {swapPanel} from './kit-view.mjs';
 import {fitMember,roleLabel} from './kit-fit.mjs';
 import {cohorts,editsFor,applyChange,writePlan,resetPlan,resized,repairOptions,matchLine,inventory,changeText} from './kit-edit.mjs';
-import {sourceProgress,sourceFailure} from './source-panel.mjs';
-import {eventPanel,openPack,changePack,packPanel,packBanner,makeSamples,packName} from './packs.mjs';
+import {sourceProgress,sourceCurrent,sourceFailure} from './source-panel.mjs';
+import {checkApp,appUpdatePanel,statusText} from './app-release.mjs';
+import {eventPanel,openPack,changePack,liveActions,packPanel,packBanner,makeSamples,packName} from './packs.mjs';
 import {alignAllies,titans} from './allies.mjs';
 import {normalizeArmy,chapterChecks} from './chapters.mjs';
 import {stamp,restoreBindings,refreshCosts} from './snapshot.mjs';
@@ -28,6 +29,7 @@ export async function start(data,source,shell,mountMatrix){
  const db=catalog(pack);
  db.packTitle=packName(pack);
  db.communityData=!!context.online;
+ db.sourceVersion=context.online?pack.sourceVersion:'';
  const storageKey=source.portable?KEY+':copy:'+source.portable.id:KEY+':community:'+(context.online?'download:':'')+pack.id;
  const examples=()=>pack.events?competitionSeed(pack):makeSamples(pack,db);
  const exampleCount=pack.events?.rosters.length||pack.presets?.length||0;
@@ -61,7 +63,7 @@ export async function start(data,source,shell,mountMatrix){
  function saveStatus(){
   if(!vault)return;
   const [text,short,paused]=saveLabel(vault),save=$('save');
-  save.textContent=text;save.dataset.short=short;save.classList.toggle('paused',paused);
+  save.textContent=text;save.title=text;save.setAttribute('aria-label',text);save.dataset.short=short;save.classList.toggle('paused',paused);
   save.dataset.state=vault.status.pending?'pending':vault.current()?'saved':vault.fileSaved()?'file-only':'unsaved';
   save.dataset.file=vault.status.file.state;save.dataset.db=vault.status.database;
   save.dataset.local=vault.status.local;
@@ -94,6 +96,7 @@ export async function start(data,source,shell,mountMatrix){
  const seed=()=>source.portable?decode(JSON.stringify(source.portable.data)):examples();
  try{
   vault=await openLibrary({key:storageKey,seed,notify:saveStatus});
+  context.migrated=context.online&&vault.rosters.some(r=>r.snapshot&&r.snapshot!==db.points.version);
   rs=vault.rosters.map(r=>migrate(r))
  }catch(e){
   // Never replace unreadable user data with demo data.
@@ -102,7 +105,14 @@ export async function start(data,source,shell,mountMatrix){
   rs=[];error(e)
  }
  st.rs=rs;st.A=rs[0]?.id||'';st.B=rs[1]?.id||'';
- sync('本次打开前');vault.policyState();
+ sync(context.migrated?'数据切换前':'本次打开前');vault.policyState();
+ if(context.online&&!context.portable)try{
+  const notice=JSON.parse(sessionStorage.getItem('rosterlab:dataset-notice')||'null');
+  if(notice?.version===context.installed?.version){
+   sessionStorage.removeItem('rosterlab:dataset-notice');
+   toast('已切换数据 · '+notice.summary)
+  }
+ }catch{/* Session storage is optional. */}
  if(vault.status.notice)toast(vault.status.notice);
  function render(view=st.view,top=false){
   phone.remember();
@@ -153,8 +163,8 @@ export async function start(data,source,shell,mountMatrix){
   if(!dlg.open){phone.sheet();dlg.showModal()}
   dlg.querySelector('.body').scrollTop=y
  }
- function close(){if(dialogName==='getting')pendingSource?.abort();dlg.close();dlg.replaceChildren();dialogName=''}
- dlg.addEventListener('close',()=>{if(!dlg.open){if(dialogName==='getting')pendingSource?.abort();dialogName='';dlg.replaceChildren()}});
+ function close(){if(dialogName==='appupdates')appRequest?.abort();if(dialogName==='getting')pendingSource?.abort();dlg.close();dlg.replaceChildren();dialogName=''}
+ dlg.addEventListener('close',()=>{if(!dlg.open){if(dialogName==='appupdates')appRequest?.abort();if(dialogName==='getting')pendingSource?.abort();dialogName='';dlg.replaceChildren()}});
  function sizeModal(){
   const vh=window.visualViewport;
   if(vh&&vh.scale===1){
@@ -287,7 +297,13 @@ export async function start(data,source,shell,mountMatrix){
    case 'scope':modal('scope','计算范围',`<p><strong>${h(lastFile)}</strong></p><p>含武器档、关键词、模型分层及已实现的条件。每格独立，默认按满编、可见、可接战计算。未实现的阵营与角色技能不自动计入，请查看矩阵内「计算口径」。</p>${warnings(st.scope)}`);return;
    case 'events':modal('events','上位军表参考',eventPanel(),btn('packs','数据包'));return;
    case 'packs':case 'source':modal('packs','本地数据包',packPanel(context));return;
-   case 'online':case 'cached':switchPack(a);return;
+   case 'appupdates':applicationUpdates();return;
+   case 'online':case 'cached':case 'baseline':switchPack(a);return;
+   case 'rollback':{
+    const prev=context.previous;
+    if(prev&&confirm('切换至 wh40kdc '+prev.version+'（'+prev.date+'）？\n保留当前军表，按所选版本重新核算。当前数据仍可切回。'))switchPack(a);
+    return
+   }
    case 'choosearchive':$('sourcefile').click();return;
    case 'choosepack':$('packfile').click();return;
    case 'samplepack':download('roster-lab-demo.json',JSON.stringify({...data.starter,id:'my-demo',title:'我的演练库'},null,2),'application/json');return;
@@ -461,10 +477,25 @@ export async function start(data,source,shell,mountMatrix){
   try{change(el)}catch(ex){error(ex)}
  });
  document.addEventListener('compositionend',e=>{if(['search','query','dbq','name'].includes(e.target.dataset.field))change(e.target)});
- let pendingSource=null;
+ let pendingSource=null,appRequest=null;
+ async function applicationUpdates(){
+  appRequest?.abort();
+  const controller=appRequest=new AbortController();
+  modal('appupdates','检查应用更新',appUpdatePanel(),btn('close','关闭'));
+  const target=$('app-check-result'),timer=setTimeout(()=>controller.abort(),15000);
+  let state;
+  try{state=await checkApp(controller.signal)}catch{/* GitHub's direct link remains available. */}
+  finally{
+   clearTimeout(timer);
+   if(appRequest===controller){
+    appRequest=null;
+    if(dlg.open&&dialogName==='appupdates'&&target===document.getElementById('app-check-result'))target.textContent=statusText(state)
+   }
+  }
+ }
  async function switchPack(action,file){
   if(pendingSource)return;
-  const live=['online','archive','cached'].includes(action);
+  const live=liveActions.includes(action);
   const ctl=live?new AbortController():null;
   let timeout,expired=false;
   const report=(label,pct)=>{
@@ -475,22 +506,32 @@ export async function start(data,source,shell,mountMatrix){
   try{
    if(live){
     pendingSource=ctl;
-    modal('getting',action==='cached'?'打开实战数据':'获取实战数据',sourceProgress(),btn('close','取消'));
+    modal('getting',action==='cached'?'打开实战数据':action==='rollback'?'切换本机版本':context.online?'更新数据':'获取实战数据',sourceProgress(context,action),btn('close','取消'));
     timeout=setTimeout(()=>{expired=true;ctl.abort()},90000)
    }
    if(source.portable)throw Error('随身版锁定随附数据包。请在标准版管理数据包。');
    await vault.settled();
    if(!vault.current()||vault.status.pending)throw Error('军表尚未写入，请先确认保存状态。');
-   await changePack(action,file,context,pack=>{
+   const result=await changePack(action,file,context,(pack,verifyLibrary)=>{
     const db2=catalog(pack);
+    db2.communityData=live;
+    if(verifyLibrary){
+     const copies=structuredClone(rs);
+     for(const copy of copies){
+      const prepared=refreshCosts(db2,alignAllies(db2,normalizeArmy(db2,restoreBindings(db2,copy))));
+      inspect(db2,prepared);stamp(db2,prepared)
+     }
+     decode(backup(copies))
+    }
     const rosters=pack.events?competitionSeed(pack):makeSamples(pack,db2);
     for(const r of rosters)inspect(db2,refreshCosts(db2,alignAllies(db2,normalizeArmy(db2,restoreBindings(db2,r)))));
    },{signal:ctl?.signal,report});
+   if(result?.unchanged&&!ctl.signal.aborted&&dlg.open&&dialogName==='getting')modal('current','更新数据',sourceCurrent(result.info),btn('packs','数据包')+btn('close','完成','','primary'));
   }catch(ex){
    if(!ctl){error(ex);return}
    if(!dlg.open||dialogName!=='getting'||ctl.signal.aborted&&!expired)return;
    const msg=expired?'连接超时，请检查网络或稍后重试。':ex.name==='QuotaExceededError'?'存储空间不足。':ex.message||'本机无法保存数据，请检查浏览器存储权限。';
-   modal('sourceerror','获取实战数据',sourceFailure(msg,context),btn('close','返回'))
+   modal('sourceerror',context.online?'更新数据':'获取实战数据',sourceFailure(msg,context),btn('close','返回'))
   }finally{
    clearTimeout(timeout);
    if(ctl&&pendingSource===ctl)pendingSource=null

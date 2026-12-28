@@ -48,7 +48,7 @@ export function home(st,compare=false){
  <section class="panel list"><div class="rosterline thead"><span>阵营 / 名称与团策</span><span>点数</span><span>单位</span><span>加入对局</span></div>
  <div id="rows">${rows(st)}</div></section></div>
  <aside>${pairing(st)}
- <div class="asideinfo"><span class="dot"></span><b>${h(db.packTitle)}</b><span class="push">${h(db.points.date)}</span>
+ <div class="asideinfo"><span class="dot"></span><b>${h(db.packTitle)}</b><span class="push">${h(db.sourceVersion?'wh40kdc '+db.sourceVersion:db.points.date)}</span>
  <p>${inAndroid()?'军表保存在本机应用中。换机或卸载前，请从「备份与恢复」导出全部 JSON。':'军表仅保存在此浏览器。移动文件、更换浏览器或更新版本前，请先导出备份。'}</p></div></aside></div>`
 }
 export function pickPrice(db,u,summary){

@@ -1,15 +1,25 @@
 // Convert structured equipment slots to the same model-by-model editor that
 // validates pasted lists. A slot can grant multiple items or several picks.
 import {norm} from './catalog.mjs';
-const flat=items=>(items||[]).flatMap(x=>Array(x.count).fill(x.id));
+function limited(n,max){
+ if(!Number.isInteger(n)||n<0||n>max)throw Error('上游配装数量超出支持范围。');
+ return n
+}
+function flat(items=[]){
+ limited(items.length,100);
+ return items.flatMap(x=>Array(limited(x.count,100)).fill(x.id))
+}
 const key=xs=>xs.slice().sort().join('|');
 function minus(xs,ys){
  const pool=ys.slice();
  return xs.filter(k=>{const i=pool.indexOf(k);if(i<0)return true;pool.splice(i,1);return false})
 }
 function combos(s){
+ limited(s.choices.length,120);limited(s.picks,10);
  const out=new Map(),options=s.choices.map(flat);
+ let work=0;
  function visit(start,n,items){
+  if(++work>6000||out.size>320||items.length>100)throw Error('换装组合超出支持范围。');
   if(!n){out.set(key(items),items);return}
   for(let i=start;i<options.length;i++)visit(s.repeats?i:i+1,n-1,items.concat(options[i]))
  }
@@ -17,12 +27,14 @@ function combos(s){
  return [...out.values()]
 }
 function sizes(c,models){
- const out=new Map(),list=models.map(x=>x.name);
+ limited(models.length,24);limited(c.tiers?.length||0,100);
+ const out=new Map(),list=models.map(x=>x.name);let work=0;
  for(const tier of c.tiers||[]){
   const a=list.map(k=>tier.models.find(m=>m.name===k));
   function visit(i,xs){
+   if(++work>50000||out.size>5000)throw Error('模型编制超出支持范围。');
    if(i===a.length){if(xs.some(Boolean))out.set(xs.join(),xs);return}
-   for(let n=a[i]?.min||0;n<=(a[i]?.max||0);n++)visit(i+1,[...xs,n])
+   for(let n=limited(a[i]?.min??0,100);n<=limited(a[i]?.max??0,100);n++)visit(i+1,[...xs,n])
   }
   visit(0,[])
  }
@@ -86,7 +98,7 @@ export function sourceKit(card,layout,itemName,weaponIds){
  for(const [i,m] of models.entries()){
   const name=nameOf(i),matches=t=>t.model===name||t.model===m.name;
   const template=l.templates.find(matches),stock=l.stock.find(matches);
-  const fallback=stock?stock.items.flatMap(k=>Array(Math.ceil(k.count/Math.max(1,stock.models))).fill(k.id)):m.default_weapon_ids;
+  const fallback=stock?stock.items.flatMap(k=>Array(limited(Math.ceil(k.count/Math.max(1,stock.models)),100)).fill(k.id)):m.default_weapon_ids;
   const expected=template?flat(template.items):m.default_weapon_ids?.length?m.default_weapon_ids:fallback||[];
   const source=l.slots.filter(s=>matches(s)&&!s.alternate);
   const slots=source.map(combos),base=preferSet(slots,expected);

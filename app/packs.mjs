@@ -26,26 +26,33 @@ export function eventPanel(){
  <div class="pack-events">${references.map(([f,day,event,score,points,style,code])=>`<article><div class="flex"><b>${h(f)}</b><b class="push">${score}</b></div><small>${day} · ${h(event)} · ${points} 分</small><p>${h(style)}</p><a target="_blank" rel="noopener noreferrer" href="https://listhammer.info/list/${code}">查看参赛表 ↗</a></article>`).join('')}</div>`
 }
 
-import {downloadSource,decodeSource,release} from './online-source.mjs';
-import {convertSource,sourceId} from './source-convert.mjs';
-import {commitSelection,readSelection,readOnline} from './pack-store.mjs';
+
+import {guard} from './online-source.mjs';
+import {prepareSource,changeSummary} from './data-update.mjs';
+import {sourceId} from './source-convert.mjs';
+import {commitSelection,readSelection,readOnline,readOffer,selectionInfo} from './pack-store.mjs';
 import {sourceCredit,sourceAction,sourcePanel} from './source-panel.mjs';
 
 export async function openPack(starter,portable){
  const context={builtin:true,portable:!!portable,warning:'',raw:starter};
  if(portable?.pack){
   context.raw=portable.pack;context.builtin=false;
-  context.online=context.raw.id===sourceId&&context.raw.sourceVersion===release.version
+  context.online=context.raw.id===sourceId&&typeof context.raw.sourceVersion==='string'
  }
  if(!portable)try{
   const data=await readSelection();
   context.revision=data.revision||0;
-  context.cached=data.available===release.version;
   context.saved=data.raw;
+  try{context.offered=await readOffer()}catch{/* optional local archive hint */}
+  try{
+   Object.assign(context,selectionInfo(data));
+   context.cached=!!context.installed;
+   context.summary=data.summary||''
+  }catch{context.warning='实战库版本索引不可用，请重新获取数据。'}
   if(data.online){
    try{
-    if(!context.cached)throw Error('未找到匹配版本');
-    context.raw=await readOnline();
+    if(!context.cached||data.online!==context.installed.version)throw Error('未找到匹配版本');
+    context.raw=await readOnline(context.installed,context);
     context.builtin=false;context.online=true
    }catch{
     context.cached=false;context.warning='未能读取上次的实战数据。请重新获取，原军表仍保留。'
@@ -62,31 +69,29 @@ export async function openPack(starter,portable){
  installRules(context.current);
  return context
 }
+export const liveActions=['online','baseline','archive','cached','rollback'];
 export async function changePack(action,file,context,check,meta={}){
  if(context.portable)throw Error('请在标准版管理数据包。');
  const {signal,report=()=>{}}=meta;
  const advance=async(label,pct)=>{
-  report(label,pct);await new Promise(ok=>setTimeout(ok,20));
-  if(signal?.aborted)throw new DOMException('已取消','AbortError')
+  report(label,pct);await new Promise(ok=>setTimeout(ok,20));guard(signal)
  };
- let raw=context.saved;
+ let raw=context.saved,info,summary='';
  if(action==='import'){
   if(!file||file.size>12*1024*1024)throw Error('数据包上限为 12 MiB');
   try{raw=JSON.parse(await file.text())}catch{throw Error('无法解析 JSON 数据包')}
- }else if(action==='online'||action==='archive'){
-  if(action==='archive'&&file?.size!==release.bytes)throw Error('请选择原始的 '+release.name+' 文件。');
-  const bytes=action==='online'?await downloadSource(signal,report):new Uint8Array(await file.arrayBuffer());
-  const bundle=await decodeSource(bytes,signal,report);
-  await advance('正在整理单位、武器与团策',85);
-  raw=convertSource(bundle)
- }else if(action==='cached'){
-  await advance('正在读取本机实战数据',56);
-  raw=await readOnline()
+ }else if(liveActions.includes(action)){
+  const result=await prepareSource(action,file,context,{signal,report,advance});
+  if(result.unchanged)return result;
+  ({raw,info}=result);
+  if(context.cached&&!context.online&&action!=='cached'&&info.version!==context.installed.version)
+   throw Error('请先打开已下载的实战库，再更新其数据。');
+  if(context.online)summary=changeSummary(context.raw,raw)
  }else if(action!=='resume'&&action!=='demo')throw Error('未知数据包操作');
  if(action!=='demo'){
-  if(signal)await advance('正在检查编制和示例军表',92);
+  if(signal)await advance('正在检查编制和军表',92);
   const pack=parsePack(raw);
-  try{installRules(pack);check(pack)}finally{installRules(context.current)}
+  try{installRules(pack);check(pack,!!info&&!!context.online)}finally{installRules(context.current)}
   if(action==='import'||action==='resume'){
    const what=context.saved&&context.saved.id===pack.id?'继续使用该包原有军表库。更新前请保留 JSON 备份。':'此数据包使用独立军表库。';
    const msg=packName(pack)+'\n'+pack.points.factions.length+' 个阵营，'+pack.cards.length+' 张卡。'+what+
@@ -96,20 +101,23 @@ export async function changePack(action,file,context,check,meta={}){
   }
  }else if(!confirm('切回演练库？其他数据包和军表会保留在本机。'))return;
  if(signal)await advance('正在保存离线数据',97);
- await commitSelection(context,action,raw,signal);
+ await commitSelection(context,action,raw,signal,info,summary);
  report('已保存，正在打开军表库',100);
+ if(info&&context.online&&summary)try{
+  sessionStorage.setItem('rosterlab:dataset-notice',JSON.stringify({version:info.version,summary}))
+ }catch{/* The persistent version history is in IndexedDB. */}
  location.reload()
 }
 export function packBanner(ctx){
  const note=ctx.builtin?'虚构单位，仅供试算':ctx.current.cards.length+' 张数据卡';
- const meta=ctx.online?(ctx.portable?'随身版':'已离线保存')+' · '+sourceCredit():ctx.builtin&&!ctx.cached&&!ctx.portable?'按需下载 2.36 MB':'';
+ const meta=ctx.online?(ctx.portable?'随身版':'已离线保存')+' · '+sourceCredit():ctx.builtin&&!ctx.cached&&!ctx.portable?'按需获取 · 下载后可离线使用':'';
  return `<section class="pack-strip${ctx.online?' src-ready':''}" aria-label="当前数据包"><div><strong>${h(packName(ctx.current))}</strong><small>${h(ctx.warning||note)}${meta?'　'+meta:''}</small></div>
  <div>${sourceAction(ctx)}${btn('events','赛事参考','','link')}${btn('packs',ctx.portable?'数据说明':'数据包','','secondary')}</div></section>`
 }
 export function packPanel(ctx){
  const p=ctx.current;
  const detail=`<div class="pack-current"><strong>${h(packName(p))}</strong>${p.points.version.includes(p.points.date)?'':' <span>'+h(p.points.date)+'</span>'}
- <p>${p.points.factions.length} 个阵营　·　${p.cards.length} 张数据卡　·　${p.cards.reduce((n,c)=>n+c.weapons.length,0)} 个武器档</p></div>`;
+ <p class="pack-numbers"><span>${p.points.factions.length} 个阵营</span><span>${p.cards.length} 张数据卡</span><span>${p.cards.reduce((n,c)=>n+c.weapons.length,0)} 个武器档</span></p></div>`;
  const about=`<p>阵营技能仅计算矩阵列出的效果。开源软件由 OpenAI Codex 开发，与 Games Workshop 无关联。请仅载入你有权使用的数据。</p>
  <div class="flex">${btn('events','查看五份赛表参考','','link')}<a href="https://github.com/Harugasuki1104/roster-lab" rel="noopener noreferrer" target="_blank">项目说明 ↗</a></div>`;
  if(ctx.portable)return detail+sourcePanel(ctx)+'<p>随身版使用内嵌数据。请在标准版切换数据包。</p>'+about;

@@ -41,6 +41,8 @@ export function restoreBindings(db,r){
    }
   }
   for(const g of m.gear){
+   // Candidate indices belong to the old weapon list. Resolve them afresh.
+   if(changed)delete g.candidates;
    if(g.manualAux||g.note==='模型或装备归属不清'||g.note==='装备数量异常')continue;
    if(!g.binding?.length&&(g.unknown||!g.indices.length&&!g.note)){
     // A missing index is never filled with the unit's default weapon. Require a unique
@@ -56,7 +58,10 @@ export function restoreBindings(db,r){
    }
    if(!g.binding?.length&&!g.indices.length)continue;
    if(g.binding?.length){
-    const current=c.weapons.map(identity),match=v=>current.findIndex(w=>same(v,w));
+    const current=c.weapons.map(identity),match=v=>{
+     const id=current.findIndex(w=>same(v,w));
+     return (changed||g.unknown)&&current.some((w,i)=>i!==id&&same(v,w))?-1:id
+    };
     const ids=g.binding.map(match);
     const selected=g.picked?match(g.picked):-1;
     if(ids.every(i=>i>=0)&&new Set(ids).size===ids.length&&(!g.picked||ids.includes(selected))){
@@ -69,7 +74,10 @@ export function restoreBindings(db,r){
   restoreHypermorph(c,m,r.source)
  }
  restoreKrakstormExample(db,r);
- if(changed&&r.snapshot)(r.warnings??=[]).push('已从 '+r.snapshot+' 移至 '+db.points.version+'，请复核武器和强化。');
+ if(changed&&r.snapshot){
+  r.warnings=(r.warnings||[]).filter(x=>typeof x!=='string'||!/^已从 .* 移至 .*，请复核武器和强化。$/.test(x));
+  r.warnings.push('已从 '+r.snapshot+' 移至 '+db.points.version+'，请复核武器和强化。')
+ }
  return r
 }
 export function refreshCosts(db,r){
@@ -87,7 +95,15 @@ export function refreshCosts(db,r){
   for(const g of m.gear){
    const w=groups.find(w=>w.indices.some(i=>g.indices.includes(i)));
    const fee=entry.gear.find(f=>norm(f.name)===norm(g.name)||norm(f.en)===norm(g.name)||norm(f.en)===w?.key);
-   if(!fee||g.manualFee)continue;
+   if(g.manualFee)continue;
+   if(!fee){
+    // A priced upgrade can become free. Only reset a recognized automatic
+    // charge across two community versions, leaving manual imports intact.
+    if(db.communityData&&r.snapshot&&r.snapshot!==db.points.version&&!g.unknown&&g.charge>0){
+     g.original??=g.charge;g.charge=0
+    }
+    continue
+   }
    const free=norm(fee.en)==='multimelta'?Math.min(g.count,remainingFree):0;
    remainingFree-=free;
    const price=free===g.count?0:fee.points;

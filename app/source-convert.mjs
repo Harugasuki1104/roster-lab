@@ -9,6 +9,19 @@ import {factionLabels,missionLabels,unitLabels,detLabels,enhancementLabels,sourc
 // Only select fields needed for building armies and calculating attacks.
 // Do not retain the package, prose, images, scripts or other package files.
 export const sourceId='community-40kdc-11';
+function checkStructure(b){
+ for(const [k,min,max]of [['units',900,4000],['factions',30,100],['weapons',2500,15000],['unit_compositions',900,4000],['detachments',200,2000],['enhancements',400,5000],['leader_attachments',100,3000],['abilities',100,30000],['wargear',1,10000]]){
+  if(!Array.isArray(b?.[k])||b[k].length<min||b[k].length>max)throw Error('数据不完整或结构已变化 · '+k+'，请检查应用更新。')
+ }
+ for(const [rows,field]of [[b.units,'id'],[b.weapons,'id'],[b.unit_compositions,'unit_id'],[b.factions,'id']]){
+  const seen=new Set();
+  for(const x of rows){
+   const id=x?.[field],key=(x?.faction_id||'')+'/'+id;
+   if(typeof id!=='string'||!/^[a-z0-9-]{1,180}$/.test(id)||seen.has(key))throw Error('单位、武器或阵营标识缺失或重复。');
+   seen.add(key)
+  }
+ }
+}
 const ids={'adeptus-astartes':'space-marines','agents-of-the-imperium':'imperial-agents','adeptus-titanicus':'titan-legions','titanicus-traitoris':'chaos-titan-legions'};
 const fid=k=>ids[k]||k;
 const tidy=s=>s.replace(/[‑‐–]/g,'-').replaceAll('’',"'").trim();
@@ -96,7 +109,7 @@ function makeUnit(u,local,env){
  const prof=u.profiles.map(v=>({name:tidy(v.name||en),M:typeof v.M==='number'?v.M+'"':String(v.M??'-'),
   T:String(v.T),SV:v.Sv+'+',W:String(v.W),LD:v.Ld+'+',OC:String(v.OC),inv:v.invuln_sv||v.invuln_sv_ranged||v.invuln_sv_melee||0}));
  const join=targets(u,local,env),c={
-  id,anchor:slug,faction:parent,name:en,source:'40kdc-data '+release.version,url:'',legendary:false,
+  id,anchor:slug,faction:parent,name:en,source:'40kdc-data '+env.source.version,url:'',legendary:false,
   profiles:prof,invulnerable:unique(prof.filter(p=>p.inv).map(p=>p.inv+'+')),
   invulnerableNotes:u.profiles.some(p=>p.invuln_sv_ranged)?['Against ranged attacks only']:u.profiles.some(p=>p.invuln_sv_melee)?['Against melee attacks only']:u.id==='wyches'?['4+ against melee attacks']:[],
   ...(u.reviewSave?{reviewSave:true}:{}),
@@ -114,7 +127,7 @@ function makeUnit(u,local,env){
   else if(a.ability_type==='faction'||k==='Daughters of the Abyss')c.rules.push(k);
   else if(!ref.wargear)c.abilities.push(k)
  }
- if(u.game_version?.dataslate!==release.date)c.priceWarning='来源标记为预发布，含猎狼的同人数分档不全。请按正式价目表复核并手填分数。';
+ if(u.game_version?.dataslate!==env.source.date)c.priceWarning=u.id==='wolf-guard-headtakers'?'该条目非当前价目，含猎狼的同人数分档需按正式价目表复核。':'该单位的来源日期与当前价目不一致，请复核分数。';
  const kit=sourceKit(c,env.layouts.get(key(u.faction_id,u.id)),nameOf,weaponIds);
  c.wargearAbilities=Object.values(kit.aux);
  const gear=(u.wargear_costs||[]).map(v=>{
@@ -151,16 +164,17 @@ function examples(pack){
   return {name:'实卡试算 · '+f.name,faction:f.name,ids,det:d.name,mission:d.missions[0]}
  })
 }
-export function convertSource(bundle){
+export function convertSource(bundle,source=release,review){
+ checkStructure(bundle);
  const b={...bundle,units:bundle.units.map(u=>({...u,weapon_ids:u.weapon_ids.slice(),profiles:u.profiles.slice()})),weapons:bundle.weapons.map(w=>({...w,profiles:w.profiles.map(p=>({...p,stats:{...p.stats}}))}))};
- reviewedFields(b,release);
+ if(source.jsonSha===release.jsonSha||review)reviewedFields(b,source,review);
  const aliases=sourceAliases();
- const pack={format:'rosterlab:pack:1',id:sourceId,title:'实战数据',sourceVersion:release.version,
-  points:{version:'11 版 · '+release.date,date:release.date,factions:[]},cards:[],cardsById:new Set(),
+ const pack={format:'rosterlab:pack:1',id:sourceId,title:'实战数据',sourceVersion:source.version,
+  points:{version:'11 版 · '+source.date+(source.version===release.version?'':' · '+source.version),date:source.date,factions:[]},cards:[],cardsById:new Set(),
   links:{},aliases,kits:{},eligibility:{},extraProfiles:{}};
  const fg=b.factions.filter(f=>!compliant.includes(factionLabels[f.id]));
- const groups=new Map(fg.map(f=>[f.id,{id:fid(f.id),name:factionLabels[f.id],en:tidy(f.name),units:[],detachments:[]}]));
- const env={pack,joins:new Map(),chapter:new Map(),names:new Map(),gearZh:new Map(),
+ const groups=new Map(fg.map(f=>[f.id,{id:fid(f.id),name:factionLabels[f.id]||tidy(f.name),en:tidy(f.name),units:[],detachments:[]}]));
+ const env={pack,source,joins:new Map(),chapter:new Map(),names:new Map(),gearZh:new Map(),
   weapons:new Map(b.weapons.map(w=>[key(w.faction_id,w.id),w])),
   gear:new Map(b.wargear.map(w=>[w.id,tidy(w.name)])),
   abilities:new Map(b.abilities.map(a=>[a.ability_id,a])),
@@ -174,7 +188,7 @@ export function convertSource(bundle){
   env.joins.get(a.leader_id).push(a)
  }
  for(const f of b.factions){
-  const name=factionLabels[f.id];
+  const name=factionLabels[f.id]||tidy(f.name);
   aliases.factions[name]=compliant.includes(name)?'space-marines':fid(f.id);
   if(compliant.includes(name)||supplements.includes(name))env.chapter.set(f.name,name)
  }
@@ -211,6 +225,7 @@ export function convertSource(bundle){
  }
  delete pack.cardsById;
  pack.presets=examples(pack);
- if(pack.cards.length!==1015||pack.points.factions.length!==30)throw Error('实战数据不完整，未切换。');
+ if(pack.cards.length<900||pack.points.factions.length<30||pack.cards.length!==b.units.filter(u=>normal(u)&&u.points?.length).length)
+  throw Error('实战数据不完整，未切换。');
  return pack
 }
