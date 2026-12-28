@@ -4,6 +4,12 @@ fixtures/
 app/data/
 private/
 *.apk
+*.tar.gz
+*.tgz
+*.whl
+*.gz
+*.zip
+*.pdf
 *.keystore
 *.p12
 *.pem

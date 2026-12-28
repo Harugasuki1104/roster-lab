@@ -1,4 +1,4 @@
-"""Build and verify a signed APK from the offline community edition. No Gradle or online dependencies."""
+"""Build and verify a signed APK from the community edition. No Gradle or online dependencies."""
 from pathlib import Path
 import argparse
 import ctypes
@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZIP_STORED
 ROOT = Path(__file__).resolve().parent
 ANDROID = ROOT / "android"
 DIST = ROOT / "dist"
-PAGE = DIST / "RosterLab-v0.html"
+PAGE = DIST / "RosterLab-v0.2.0.html"
 PACKAGE = "cn.rosterlab.community"
 SUFFIX = ".exe" if os.name == "nt" else ""
 
@@ -119,7 +119,7 @@ def main():
         raise ValueError("版本无效")
     xml = re.sub('android:versionName="[^"]+"', f'android:versionName="{version}"', xml)
     xml = re.sub('android:versionCode="[^"]+"', f'android:versionCode="{code}"', xml)
-    output = (args.output or DIST / "RosterLab-v0.apk").resolve()
+    output = (args.output or DIST / "RosterLab-v0.2.0.apk").resolve()
     if output.suffix.lower() != ".apk":
         raise ValueError("请指定 .apk 文件")
     subprocess.run([sys.executable, "build.py"], cwd=ROOT, check=True)
@@ -164,7 +164,7 @@ def main():
         if not all(v in info for v in [f"package: name='{PACKAGE}'", f"versionCode='{code}'",
                 f"versionName='{version}'", "minSdkVersion:'26'", "targetSdkVersion:'36'",
                 "launchable-activity: name='cn.rosterlab.community.MainActivity'"]) or \
-                "uses-permission" in info or "application-debuggable" in info:
+                re.findall(r"uses-permission[^:]*: name='([^']+)'",info) != ["android.permission.INTERNET"] or "application-debuggable" in info:
             raise ValueError(info)
         signed = folder / "release.apk"
         verify_asset(signed, page)
@@ -174,7 +174,7 @@ def main():
         Path(temp_apk.name).replace(output)
         digest = hashlib.sha256(output.read_bytes()).hexdigest()
         output.with_suffix(".apk.sha256").write_text(f"{digest}  {output.name}\n", encoding="utf-8", newline="\n")
-        print("PASS", PACKAGE, version, code, "· Android 8+ · 0 permissions ·", output.stat().st_size, "bytes")
+        print("PASS", PACKAGE, version, code, "· Android 8+ · INTERNET only ·", output.stat().st_size, "bytes")
         print(digest, output)
 
 

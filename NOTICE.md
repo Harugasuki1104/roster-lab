@@ -6,6 +6,7 @@
 
 - [MIT 许可证](LICENSE)适用于本项目原创软件和自编演练数据。游戏名称、阵营名称、商品名称及其他第三方商标和资料归各自权利人所有。用于识别格式、规则适配或注明出处的短名称不代表获授权、赞助或认可。
 - 公开构建仅附原创演练数据。未随附官方规则文本、出版物、插图、完整第三方数据快照或选手军表原文。用户导入、保存、导出与分享的内容须遵守适用的授权条件。请查阅 [Warhammer Community 使用条款](https://www.warhammer-community.com/en-gb/terms-of-use/)。
+- [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · © 2026 Alpaca Software 与 40kdc 社区贡献者。用户可主动下载 [wh40kdc 1.6.2](https://pypi.org/project/wh40kdc/1.6.2/)。依照[上游数据许可](https://github.com/wn-mitch/40kdc-data/blob/main/LICENSE-DATA)，社区整理与增补的数据采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本机转换会筛选字段、转换配装和计价结构、补充中文别名并修正部分字段。上游授权范围不涵盖其他权利人的作品。请保留署名和变更说明。
 - 五份赛事参考根据 [ListHammer](https://listhammer.info/) 可查的参赛信息整理。应用中的赛事卡逐项链接至原表。战绩仅描述原参赛表。演练军表和数值均为虚构。
 - 导入兼容性与个别武器计数的复核参考 [Wahapedia](https://wahapedia.ru/wh40k11ed/)、[40kdc-data](https://github.com/wn-mitch/40kdc-data/tree/3020ada1eab676da822502293880cc0828835bc8) 及 [Tactical Reroll](https://www.tacticalreroll.com/)。用户可自行核对原始数据。来源之间可能共享底层资料。
 
@@ -18,6 +19,7 @@ Roster Lab is an independent, unofficial tabletop utility developed by OpenAI Co
 
 - The [MIT License](LICENSE) covers the project's original software and fictional practice data. Third-party names, marks, content and data remain the property of their respective owners. Compatibility identifiers and citations do not imply licensing, sponsorship or endorsement.
 - Public builds exclude publisher rule text, publications, artwork, complete third-party datasets and original player roster exports. Import and share only content you are entitled to use. See the [Warhammer Community Terms of Use](https://www.warhammer-community.com/en-gb/terms-of-use/).
+- [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · © 2026 Alpaca Software and 40kdc community contributors. Users may opt into a direct download of [wh40kdc 1.6.2](https://pypi.org/project/wh40kdc/1.6.2/). The [upstream data licence](https://github.com/wn-mitch/40kdc-data/blob/main/LICENSE-DATA) covers community enrichment under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). On-device changes include selecting fields, adapting equipment and pricing, adding Chinese aliases and resolving selected discrepancies. Rights in underlying third-party material remain with their respective owners. Keep credits and change notices with any permitted copies.
 - The five event notes are original summaries of public tournament information on [ListHammer](https://listhammer.info/). Each event links to the source list. Results refer to the original entries. All included practice armies and profiles are fictional.
 - Compatibility and selected equipment-count checks referenced [Wahapedia](https://wahapedia.ru/wh40k11ed/), [40kdc-data](https://github.com/wn-mitch/40kdc-data/tree/3020ada1eab676da822502293880cc0828835bc8) and [Tactical Reroll](https://www.tacticalreroll.com/). These sources may share upstream data.
 

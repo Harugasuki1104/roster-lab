@@ -56,7 +56,7 @@ def build():
     script=notice+'"use strict";\n'+'\n'.join(x[1] for x in modules.values())+'\n'+entry+'.start('+compact(data)+',JSON.parse(document.getElementById("seed").textContent),'+compact(shell)+','+mount+');'
     html=shell.replace('/*SCRIPT*/',re.sub(r'(?i)</script',r'<\\/script',script)).replace('/*SEED*/',compact(seed),1)
     dist=ROOT/'dist';dist.mkdir(exist_ok=True)
-    file=dist/'RosterLab-v0.html'
+    file=dist/'RosterLab-v0.2.0.html'
     file.write_text(html,encoding='utf-8',newline='\n')
     print(file,round(file.stat().st_size/1048576,2),'MiB')
 if __name__=='__main__':build()
