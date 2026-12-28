@@ -75,6 +75,7 @@ export function inspect(db,r){
    const calc=tier?tier.points+bonus:null,value=m.override??calc??m.original??bonus;
    cost.set(m,{value,calc,bonus,ordinal,tier});points+=value;models+=n;
    const err=s=>warnings.push(m.name+' · '+s);
+   if(c?.priceWarning)err(c.priceWarning);
    if(!n)err('缺少模型');if(!tier)err('无法按当前编制自动定价，暂取手填或导入分数');
    if(tier&&tier.n!==n)err('按 '+tier.n+' 人档计价，请核对编制');
    const fit=fitMember(db,m);fits.set(m,fit);

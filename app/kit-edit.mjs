@@ -124,7 +124,7 @@ export function resized(p,counts){
    const next=out.vs.slice();next[j]=trial;
    const failure=validatePlan(kit,counts,out.slots,next,false);
    if(!failure){out.vs=next;retained.add(j);break}
-   if(failure.code==='all'||!trial.picks[failure.i].length)break;
+   if(failure.code==='all'||failure.i<0||!trial.picks[failure.i].length)break;
    trial=variantWith(kit,s,trial,failure.i,trial.picks[failure.i].slice(0,-1));
    if(!trial)break
   }

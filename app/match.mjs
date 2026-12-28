@@ -22,6 +22,7 @@ export function compileSide(db,r,side){
   const err=s=>say(errors,long+' · '+s),warn=s=>say(messages,long+' · '+s);
   if(cs.some(c=>!c)){err('缺少数据卡，在编辑器中重新绑定');continue}
   q.lines[i].joint.forEach(err);
+  if(cs.some(c=>c.priceWarning))warn('该单位分数需对照正式价目表复核');
   const guard=cs[0],last=cs.at(-1),leader=ms.length>1&&count(ms.at(-1).models)===1;
   const u={id,side,short:clean(title+(sn>1?' '+sn:'')),long:clean(long),points:q.lines[i].points,models:[],weapons:[],links:cs.map(c=>c.url).filter(Boolean),anchors:cs.map(c=>c.anchor),det:r.det,upgrade:ms.flatMap(m=>m.upgrades.map(e=>e.name)),tags:uniq(cs.flatMap(c=>c.abilities)),t:0,leaderT:0,
    loadout:ms.map((m,k)=>m.name+(m.patron?' · '+m.patron:'')+'　'+m.gear.map(g=>describeLine(cs[k],g)).join('、')+(m.upgrades.length?'　强化 '+m.upgrades.map(e=>e.name).join('、'):'')).join('\n')};
@@ -80,13 +81,15 @@ export function compileSide(db,r,side){
     else if(/4\+ against melee attacks/i.test(desc))(u.betterMeleeIv??=[]).push(key);
     else warn('特保的适用条件需复核 '+desc.slice(0,100))
    }
-   if(c.invulnerable.length>1)warn('多个特保档，默认使用第一档');
+   if(c.invulnerable.length>1&&!c.profiles.every(p=>p.inv!=null))warn('多个特保档，默认使用第一档');
+   const layered=c.profiles.every(p=>p.inv!=null)&&new Set(c.profiles.map(p=>p.inv)).size>1;
    if(upgrades.has('不屈机魂'))iv=Math.min(iv||7,5);
    if(hasGear(m,/Shield Dome|护盾穹顶/i))iv=5;
    if(u.anchors.includes('Azrael'))iv=Math.min(iv||7,4);
    for(const [bin,p] of m.models.entries()){
     const def=c.profiles[p.profile];
     if(!def||!number(def.W)||!number(def.T)||!number(def.SV)){err('缺少完整防御属性 '+p.name);continue}
+    if(layered)iv=number(def.inv);
     const t=number(def.T);
     if(!u.t)u.t=t;
     if(!j&&u.t!==t)warn('混合韧性按第一种护卫模型结算');
@@ -127,6 +130,6 @@ export function renderMatch(db,pair,template){
   army[side]=compiled.units;messages.push(...compiled.messages);errors.push(...compiled.errors)
  }
  const notes='<p>阵营、技能和强化仅结算界面列出的选项及下列被动。数据卡收录范围大于已实现规则范围。未模拟移动、视线、反击、过热自损、复活和整场资源消耗。每格按同一目标、所选射距与武器档结算。</p><p>按护卫、辅助、领导顺序分伤。可处理常用武器关键词、不怕疼、掩体和单次重投。单次武器按可用处理。数据卡上的技能名不代表整套规则均已计入。请展开单元格明细下方的配装和规则说明。</p>'+messages.map(m=>'<p>'+h(m)+'</p>').join('');
- const dict={AA:h(pair[0].name),BB:h(pair[1].name),PA:meta.A.points,PB:meta.B.points,stamp:h(db.packTitle||db.points.version)+' / '+h(db.points.date),notes,sources:'<a target="_blank" rel="noopener noreferrer" href="https://github.com/Harugasuki1104/roster-lab">Roster Lab ↗</a>',army:JSON.stringify(army).replace(/</g,'\\u003c')};
+ const dict={AA:h(pair[0].name),BB:h(pair[1].name),PA:meta.A.points,PB:meta.B.points,stamp:h(db.packTitle||db.points.version)+' / '+h(db.points.date),notes,sources:'<a target="_blank" rel="noopener noreferrer" href="https://github.com/Harugasuki1104/roster-lab">Roster Lab ↗</a>'+(db.communityData?'　<a target="_blank" rel="noopener noreferrer" href="https://40kdc.alpacasoft.dev/">Powered by 40kdc-data</a> · © 2026 Alpaca Software 与 40kdc 社区贡献者 · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 本机筛选、转换、修正，原作权利保留。':''),army:JSON.stringify(army).replace(/</g,'\\u003c')};
  return {army,messages,errors,html:errors.length?'':template.replace(/@@(\w+)@@/g,(_,k)=>dict[k]??'')}
 }

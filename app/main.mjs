@@ -9,6 +9,7 @@ import {syncMandatory,mandatoryFor,promotion,marksFor} from './upgrades.mjs';
 import {swapPanel} from './kit-view.mjs';
 import {fitMember,roleLabel} from './kit-fit.mjs';
 import {cohorts,editsFor,applyChange,writePlan,resetPlan,resized,repairOptions,matchLine,inventory,changeText} from './kit-edit.mjs';
+import {sourceProgress,sourceFailure} from './source-panel.mjs';
 import {eventPanel,openPack,changePack,packPanel,packBanner,makeSamples,packName} from './packs.mjs';
 import {alignAllies,titans} from './allies.mjs';
 import {normalizeArmy,chapterChecks} from './chapters.mjs';
@@ -26,7 +27,8 @@ export async function start(data,source,shell,mountMatrix){
  const pack=context.current;
  const db=catalog(pack);
  db.packTitle=packName(pack);
- const storageKey=source.portable?KEY+':copy:'+source.portable.id:KEY+':community:'+pack.id;
+ db.communityData=!!context.online;
+ const storageKey=source.portable?KEY+':copy:'+source.portable.id:KEY+':community:'+(context.online?'download:':'')+pack.id;
  const examples=()=>pack.events?competitionSeed(pack):makeSamples(pack,db);
  const exampleCount=pack.events?.rosters.length||pack.presets?.length||0;
  let allyGroup='',rs=[],timer,dialogName='',temp,search='',leg=false,all=false,binding=-1,html='',lastFile='';
@@ -151,8 +153,8 @@ export async function start(data,source,shell,mountMatrix){
   if(!dlg.open){phone.sheet();dlg.showModal()}
   dlg.querySelector('.body').scrollTop=y
  }
- function close(){dlg.close();dlg.replaceChildren();dialogName=''}
- dlg.addEventListener('close',()=>{if(!dlg.open){dialogName='';dlg.replaceChildren()}});
+ function close(){if(dialogName==='getting')pendingSource?.abort();dlg.close();dlg.replaceChildren();dialogName=''}
+ dlg.addEventListener('close',()=>{if(!dlg.open){if(dialogName==='getting')pendingSource?.abort();dialogName='';dlg.replaceChildren()}});
  function sizeModal(){
   const vh=window.visualViewport;
   if(vh&&vh.scale===1){
@@ -285,6 +287,8 @@ export async function start(data,source,shell,mountMatrix){
    case 'scope':modal('scope','计算范围',`<p><strong>${h(lastFile)}</strong></p><p>含武器档、关键词、模型分层及已实现的条件。每格独立，默认按满编、可见、可接战计算。未实现的阵营与角色技能不自动计入，请查看矩阵内「计算口径」。</p>${warnings(st.scope)}`);return;
    case 'events':modal('events','上位军表参考',eventPanel(),btn('packs','数据包'));return;
    case 'packs':case 'source':modal('packs','本地数据包',packPanel(context));return;
+   case 'online':case 'cached':switchPack(a);return;
+   case 'choosearchive':$('sourcefile').click();return;
    case 'choosepack':$('packfile').click();return;
    case 'samplepack':download('roster-lab-demo.json',JSON.stringify({...data.starter,id:'my-demo',title:'我的演练库'},null,2),'application/json');return;
    case 'backpack':case 'resumePack':switchPack(a==='backpack'?'demo':'resume');return;
@@ -457,8 +461,23 @@ export async function start(data,source,shell,mountMatrix){
   try{change(el)}catch(ex){error(ex)}
  });
  document.addEventListener('compositionend',e=>{if(['search','query','dbq','name'].includes(e.target.dataset.field))change(e.target)});
+ let pendingSource=null;
  async function switchPack(action,file){
+  if(pendingSource)return;
+  const live=['online','archive','cached'].includes(action);
+  const ctl=live?new AbortController():null;
+  let timeout,expired=false;
+  const report=(label,pct)=>{
+   if(ctl&&pendingSource===ctl&&dlg.open&&dialogName==='getting'){
+    $('source-status').textContent=label;$('source-meter').value=pct
+   }
+  };
   try{
+   if(live){
+    pendingSource=ctl;
+    modal('getting',action==='cached'?'打开实战数据':'获取实战数据',sourceProgress(),btn('close','取消'));
+    timeout=setTimeout(()=>{expired=true;ctl.abort()},90000)
+   }
    if(source.portable)throw Error('随身版锁定随附数据包。请在标准版管理数据包。');
    await vault.settled();
    if(!vault.current()||vault.status.pending)throw Error('军表尚未写入，请先确认保存状态。');
@@ -466,9 +485,21 @@ export async function start(data,source,shell,mountMatrix){
     const db2=catalog(pack);
     const rosters=pack.events?competitionSeed(pack):makeSamples(pack,db2);
     for(const r of rosters)inspect(db2,refreshCosts(db2,alignAllies(db2,normalizeArmy(db2,restoreBindings(db2,r)))));
-   });
-  }catch(ex){error(ex)}
+   },{signal:ctl?.signal,report});
+  }catch(ex){
+   if(!ctl){error(ex);return}
+   if(!dlg.open||dialogName!=='getting'||ctl.signal.aborted&&!expired)return;
+   const msg=expired?'连接超时，请检查网络或稍后重试。':ex.name==='QuotaExceededError'?'存储空间不足。':ex.message||'本机无法保存数据，请检查浏览器存储权限。';
+   modal('sourceerror','获取实战数据',sourceFailure(msg,context),btn('close','返回'))
+  }finally{
+   clearTimeout(timeout);
+   if(ctl&&pendingSource===ctl)pendingSource=null
+  }
  }
+ $('sourcefile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(file)await switchPack('archive',file)
+ };
  $('packfile').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';
   if(file)await switchPack('import',file)

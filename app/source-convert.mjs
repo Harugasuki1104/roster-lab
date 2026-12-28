@@ -1,0 +1,216 @@
+import {compliant,supplements} from './chapters.mjs';
+import {norm} from './catalog.mjs';
+import {expandAliases} from './gear-zh.mjs';
+import {release} from './online-source.mjs';
+import {reviewedFields} from './source-review.mjs';
+import {sourceKit} from './source-kit.mjs';
+import {factionLabels,missionLabels,unitLabels,detLabels,enhancementLabels,sourceAliases} from './source-labels.mjs';
+
+// Only select fields needed for building armies and calculating attacks.
+// Do not retain the package, prose, images, scripts or other package files.
+export const sourceId='community-40kdc-11';
+const ids={'adeptus-astartes':'space-marines','agents-of-the-imperium':'imperial-agents','adeptus-titanicus':'titan-legions','titanicus-traitoris':'chaos-titan-legions'};
+const fid=k=>ids[k]||k;
+const tidy=s=>s.replace(/[‑‐–]/g,'-').replaceAll('’',"'").trim();
+const tag=s=>tidy(s).toUpperCase();
+const normal=x=>!x.is_legend&&!x.game_modes?.includes('combat-patrol');
+const unique=xs=>[...new Set(xs)];
+const key=(f,k)=>f+'/'+k;
+function anchor(u){
+ const short=tidy(u.name).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const normalized=short.replace(/^(Captain|Ancient|Librarian|Chaplain)-in-/,'$1-In-').replace('Vanguard-Veteran-Squad-with-','Vanguard-Veteran-Squad-With-').replace('Lion-El-Jonson','Lion-El-jonson').replace(/-Grav-(tank|attack|carrier)$/,(_,s)=>'-Grav-'+s[0].toUpperCase()+s.slice(1));
+ return normalized+(u.id.endsWith('-black-templars')?'-1':'')
+}
+function keyword(k){
+ const p=k.parameters||{};
+ if(k.keyword_id==='anti')return 'Anti-'+p.target_keyword+' '+p.threshold+'+';
+ const label=['twin-linked','close-quarters'].includes(k.keyword_id)?k.keyword_id:k.keyword_id.replaceAll('-',' ');
+ return tag(label)+(p.value!=null?' '+p.value:'')+(p.target_keyword?' : '+p.target_keyword:'')
+}
+function weaponName(w){
+ const name=tidy(w.name).split(/\s+-\s+/)[0];
+ const out=tidy(w.profiles[0].name);
+ return norm(out)===norm(name)?out:name
+}
+function weaponProfiles(w){
+ const base=weaponName(w);
+ return w.profiles.map(p=>{
+  const s=p.stats,skill=s.WS??s.BS,traits=(p.keywords||[]).filter(t=>t.keyword_id!=='hunter'||!/^hunter$/i.test(p.name)).map(keyword);
+  const mode=tidy(p.name),name=norm(base)===norm(mode)?base:norm(mode.split(/\s+-\s+/)[0])===norm(base)?mode:base+' - '+mode;
+  return {name,traits,name_traits:[name,...traits].join(' '),range:typeof p.range==='number'?p.range+'"':p.range,
+   A:String(s.A),BS_WS:skill?skill+'+':'-',S:String(s.S),AP:String(s.AP??0),D:String(s.D)}
+ })
+}
+function pricing(rows){
+ return rows.map(x=>({from:x.unit_count_min||1,n:x.models_max||x.models,points:x.cost}))
+}
+function restriction(e,units,abilities,itemName){
+ const any=(e.keyword_restriction_groups||[]).map(v=>v.join(' '));
+ if(e.keyword_restrictions?.length)any.push(e.keyword_restrictions.join(' '));
+ for(const g of e.datasheet_restriction_groups||[]){
+  const name=units.get(g.unit_id)?.name;
+  if(name)any.push([...(g.keywords||[]),tidy(name)].join(' '))
+ }
+ const spec={any:unique(any),max:e.max_targets||1};
+ if(e.exclusion_keywords?.length)spec.not=e.exclusion_keywords.map(tidy);
+ if(e.required_ability_ids?.length)spec.ability=abilities.get(e.required_ability_ids[0])?.name;
+ if(e.required_wargear_ids?.length)spec.weapon=itemName(e.required_wargear_ids[0]);
+ if(e.equipable_by_epic_hero)spec.corsair=true;
+ return spec
+}
+function detachment(d,f,local,env){
+ const name=detLabels[d.id]||tidy(d.name),did=f.id+'/det-'+d.id;
+ const keys=d.id==='deathwatch-support'&&!d.enhancement_ids.length?['beacon-angelis-black-spear-task-force-deathwatch']:d.enhancement_ids;
+ const enhancements=keys.map(k=>{
+  const e=env.enh.get(k);
+  const en=tidy(e.name),label=Object.keys(enhancementLabels).find(n=>k.startsWith(n+'-'));
+  const spec=restriction(e,local,env.abilities,id=>env.names.get(id)||id);
+  env.pack.eligibility[did+'|'+en]=spec;
+  return {name:label?enhancementLabels[label]:en,en,points:e.cost}
+ });
+ return {id:did,name,en:tidy(d.name),dp:d.detachment_points,missions:d.force_dispositions.map(k=>missionLabels[k]),
+  unique:(d.tags||[]).join(','),enhancements}
+}
+function targets(u,local,env){
+ const leads=[],supports=[];
+ for(const a of env.joins.get(u.id)||[]){
+  function add(ids,role){
+   const list=role==='support'?supports:leads;
+   for(const id of ids||[]){
+    const guard=local.get(id);
+    if(guard)list.push(tidy(guard.name))
+   }
+  }
+  add(a.eligible_bodyguard_ids,u.attachment_role);
+  if(a.eligible_bodyguard_keywords?.length)leads.push('Battleline Imperium Infantry');
+  for(const g of a.conditional_groups||[])add(g.eligible_bodyguard_ids,g.role)
+ }
+ return {leads:unique(leads),supports:unique(supports)}
+}
+function makeUnit(u,local,env){
+ const parent=fid(u.faction_id),slug=anchor(u),id=parent+'/'+slug,unitKey=key(parent,u.id);
+ const getWeapon=k=>env.weapons.get(key(u.faction_id,k));
+ const weaponIds=new Set(u.weapon_ids),nameOf=k=>getWeapon(k)?weaponName(getWeapon(k)):env.gear.get(k)||k;
+ const label=(unitLabels[u.id]||unitLabels[u.id.replace(/-black-templars$/,'')]||'').split('|');
+ const name=label[0]||tidy(u.name),en=tidy(u.name);
+ const prof=u.profiles.map(v=>({name:tidy(v.name||en),M:typeof v.M==='number'?v.M+'"':String(v.M??'-'),
+  T:String(v.T),SV:v.Sv+'+',W:String(v.W),LD:v.Ld+'+',OC:String(v.OC),inv:v.invuln_sv||v.invuln_sv_ranged||v.invuln_sv_melee||0}));
+ const join=targets(u,local,env),c={
+  id,anchor:slug,faction:parent,name:en,source:'40kdc-data '+release.version,url:'',legendary:false,
+  profiles:prof,invulnerable:unique(prof.filter(p=>p.inv).map(p=>p.inv+'+')),
+  invulnerableNotes:u.profiles.some(p=>p.invuln_sv_ranged)?['Against ranged attacks only']:u.profiles.some(p=>p.invuln_sv_melee)?['Against melee attacks only']:u.id==='wyches'?['4+ against melee attacks']:[],
+  ...(u.reviewSave?{reviewSave:true}:{}),
+  weapons:[...weaponIds].flatMap(k=>weaponProfiles(getWeapon(k))),
+  keywords:u.keywords.map(tag),factionKeywords:u.faction_keywords.map(tag),core:[],abilities:[],rules:[],
+  composition:[],compositionOptions:[],equipment:[],leads:join.leads,options:[],wargearAbilities:[]
+ };
+ if(env.pack.cardsById.has(id))throw Error('单位标识冲突 '+id);
+ env.pack.cardsById.add(id);
+ for(const ref of u.ability_ids){
+  const a=env.abilities.get(ref.id||ref);
+  if(!a)continue;
+  const k=tidy(a.name),v=ref.value;
+  if(a.ability_type==='core')c.core.push(k+(v!=null?' '+v+(ref.id==='feel-no-pain'?'+':''):''));
+  else if(a.ability_type==='faction'||k==='Daughters of the Abyss')c.rules.push(k);
+  else if(!ref.wargear)c.abilities.push(k)
+ }
+ if(u.game_version?.dataslate!==release.date)c.priceWarning='来源标记为预发布，含猎狼的同人数分档不全。请按正式价目表复核并手填分数。';
+ const kit=sourceKit(c,env.layouts.get(key(u.faction_id,u.id)),nameOf,weaponIds);
+ c.wargearAbilities=Object.values(kit.aux);
+ const gear=(u.wargear_costs||[]).map(v=>{
+  const en=nameOf(v.item_id);
+  return {en,name:env.gearZh.get(norm(en))||en,points:v.cost}
+ });
+ const chapter=u.faction_keywords.map(k=>env.chapter.get(k)).find(Boolean);
+ const sec=chapter||u.role||'Units';
+ const entry={id:unitKey,section:sec,sectionEn:sec,name,en,costs:pricing(u.points),gear,...join,legends:false};
+ const p=env.pack;
+ p.cards.push(c);p.kits[id]=kit;p.links[unitKey]=id;
+ for(const title of label)if(title&&!p.aliases.units[title])p.aliases.units[title]=id;
+ return {entry,chapter,id,u}
+}
+function addEntry(f,v,prices=null,section=null){
+ const {entry,id}=v,k=f.id+'/'+v.u.id+(section?'/ally':'');
+ const item={...entry,id:k};
+ if(prices?.length)item.costs=pricing(prices);
+ if(section)item.section=item.sectionEn=section;
+ f.units.push(item);
+ return [k,id]
+}
+function examples(pack){
+ // Intentionally small practice groups, not republished tournament lists.
+ const sets=[
+  ['adeptus-custodes','shield-captain','allarus-custodians','telemon-heavy-dreadnought'],
+  ['space-marines','captain','intercessor-squad','storm-speeder-hammerstrike'],
+  ['orks','warboss','boyz'],['chaos-space-marines','chaos-lord','legionaries'],
+  ['tau-empire','cadre-fireblade','strike-team']
+ ];
+ return sets.map(([fid,...refs])=>{
+  const f=pack.points.factions.find(f=>f.id===fid),d=f.detachments.find(x=>x.missions.includes('占领与坚守'))||f.detachments[0];
+  const ids=refs.map(k=>fid+':'+fid+'/'+k);
+  return {name:'实卡试算 · '+f.name,faction:f.name,ids,det:d.name,mission:d.missions[0]}
+ })
+}
+export function convertSource(bundle){
+ const b={...bundle,units:bundle.units.map(u=>({...u,weapon_ids:u.weapon_ids.slice(),profiles:u.profiles.slice()})),weapons:bundle.weapons.map(w=>({...w,profiles:w.profiles.map(p=>({...p,stats:{...p.stats}}))}))};
+ reviewedFields(b,release);
+ const aliases=sourceAliases();
+ const pack={format:'rosterlab:pack:1',id:sourceId,title:'实战数据',sourceVersion:release.version,
+  points:{version:'11 版 · '+release.date,date:release.date,factions:[]},cards:[],cardsById:new Set(),
+  links:{},aliases,kits:{},eligibility:{},extraProfiles:{}};
+ const fg=b.factions.filter(f=>!compliant.includes(factionLabels[f.id]));
+ const groups=new Map(fg.map(f=>[f.id,{id:fid(f.id),name:factionLabels[f.id],en:tidy(f.name),units:[],detachments:[]}]));
+ const env={pack,joins:new Map(),chapter:new Map(),names:new Map(),gearZh:new Map(),
+  weapons:new Map(b.weapons.map(w=>[key(w.faction_id,w.id),w])),
+  gear:new Map(b.wargear.map(w=>[w.id,tidy(w.name)])),
+  abilities:new Map(b.abilities.map(a=>[a.ability_id,a])),
+  layouts:new Map(b.unit_compositions.map(c=>[key(c.faction_id,c.unit_id),c])),
+  enh:new Map(b.enhancements.map(e=>[e.id,e]))
+ };
+ for(const w of b.weapons)env.names.set(w.id,weaponName(w));
+ for(const [k,en] of Object.entries(expandAliases(aliases).weapons))for(const n of en)if(!env.gearZh.has(norm(n)))env.gearZh.set(norm(n),k);
+ for(const a of b.leader_attachments){
+  if(!env.joins.has(a.leader_id))env.joins.set(a.leader_id,[]);
+  env.joins.get(a.leader_id).push(a)
+ }
+ for(const f of b.factions){
+  const name=factionLabels[f.id];
+  aliases.factions[name]=compliant.includes(name)?'space-marines':fid(f.id);
+  if(compliant.includes(name)||supplements.includes(name))env.chapter.set(f.name,name)
+ }
+ const army=new Map(fg.map(f=>[f.id,new Map()]));
+ for(const u of b.units)if(normal(u)&&u.points?.length)army.get(u.faction_id).set(u.id,u);
+ const add=(...args)=>{const [k,id]=addEntry(...args);pack.links[k]=id};
+ for(const [f,local]of army)for(const u of local.values()){
+  const v=makeUnit(u,local,env),host=groups.get(f);
+  if(f==='adeptus-astartes'){
+   if(!supplements.includes(v.chapter))add(host,v);
+   for(const g of groups.values())if(supplements.includes(g.name)&&(!v.chapter||g.name===v.chapter)&&!u.excluded_faction_keywords?.includes(g.en)){
+    // Chapter members use the current regular tier. The package also
+    // contains different allied-only prices for some shared datasheets.
+    add(g,v)
+   }
+  }else add(host,v);
+  const ally=u.allied_points?.filter(p=>p.host_faction==='imperium');
+  if(ally?.length)add(host,v,ally,'Every Model Has The Imperium Keyword')
+ }
+ const base=new Set(b.detachments.filter(d=>d.faction_id==='adeptus-astartes'&&normal(d)).map(d=>d.id));
+ for(const d of b.detachments.filter(normal)){
+  const common=compliant.includes(factionLabels[d.faction_id]);
+  if(common&&base.has(d.id))continue;
+  const f=groups.get(common?'adeptus-astartes':d.faction_id),local=army.get(supplements.includes(f.name)?'adeptus-astartes':common?'adeptus-astartes':d.faction_id);
+  f.detachments.push(detachment(d,f,local,env))
+ }
+ for(const f of groups.values()){
+  f.units.sort((a,b)=>a.en.localeCompare(b.en,'en'));
+  pack.points.factions.push(f)
+ }
+ for(const [k,ref] of [['gundrone','twin-pulse-carbine-drone'],['missiledrone','missile-pod-drone']]){
+  const w=env.weapons.get(key('tau-empire',ref));
+  if(w)pack.extraProfiles[k]=weaponProfiles(w)[0]
+ }
+ delete pack.cardsById;
+ pack.presets=examples(pack);
+ if(pack.cards.length!==1015||pack.points.factions.length!==30)throw Error('实战数据不完整，未切换。');
+ return pack
+}

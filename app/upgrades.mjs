@@ -19,7 +19,7 @@ function matches(s,pool){
 }
 export function choicesFor(d){
  return d.enhancements.map(v=>{
-  const spec=eligibility[d.id.split('/').at(-1)+'|'+v.en];
+  const spec=eligibility[d.id+'|'+v.en]||eligibility[d.id.split('/').at(-1)+'|'+v.en];
   return {...v,name:simple(v.name),det:d.name,detId:d.id,spec,upgrade:/\(Upgrade\)/i.test(v.en),mandatory:!!spec?.mandatory}
  })
 }
@@ -67,7 +67,7 @@ export function checkTarget(c,e,m,link,dets=[]){
  if(rule.weapon&&!(m?.gear||[]).some(g=>g.indices.some(i=>canonical(c.weapons[i]?.name.split(/\s+[-–—]\s+/)[0])===canonical(rule.weapon))))return '须装备 '+rule.weapon;
  return ''
 }
-export function capOf(e){return e.upgrade&&!/one per army/i.test(e.en)?3:1}
+export function capOf(e){return e.spec?.max??(e.upgrade&&!/one per army/i.test(e.en)?3:1)}
 export function mandatoryFor(c,available){
  return available.find(e=>e.mandatory&&!checkTarget(c,e))
 }

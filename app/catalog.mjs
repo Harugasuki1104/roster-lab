@@ -81,7 +81,7 @@ export function catalog({points,cards,aliases,links={}}){
  }
  function resolve(name,u,cardId,dets=[],items=[]){
   const target=norm(u);
-  const match=entry=>cardId?entry.cardId===cardId:[entry.name,entry.en,entry.label].some(x=>norm(x)===target);
+  const match=entry=>cardId?entry.cardId===cardId:aliases.units[u]===entry.cardId||[entry.name,entry.en,entry.label].some(x=>norm(x)===target);
   for(const pool of [units(name,dets),allies(name,dets),all]){
    const hits=pool.filter(match);
    if(!hits.length)continue;

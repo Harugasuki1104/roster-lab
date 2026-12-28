@@ -64,7 +64,7 @@ export function getKit(db,m){
   const sets=(source.fixed?.[i]||[[]]).map((items,j)=>({role:i,base:common.concat(items),serial:j}));
   return {...role,sets}
  });
- const kit={c,entry,...itemNames(db,c,entry,source),source,roles,rules:stale?[]:source.rules||[],sizes:sequences(c,entry),stale,
+ const kit={c,entry,...itemNames(db,c,entry,source),source,roles,rules:stale?[]:source.rules||[],sizes:source.sizes||sequences(c,entry),stale,
   pending:source.pending||[],unit:{role:-1,base:[],serial:0}};
  compiled.set(entry,kit);return kit
 }
@@ -91,7 +91,7 @@ export function distinctLimit(rule,counts){
  return rule.double&&n>=rule.double?2:rule.distinct||Infinity
 }
 export function legalRoles(kit,rule){
- return rule.unit?[-1]:rule.who!=null?[rule.who]:kit.roles.map((_,i)=>i)
+ return rule.unit?[-1]:rule.roles|| (rule.who!=null?[rule.who]:kit.roles.map((_,i)=>i))
 }
 function draw(stock,take){
  const rest=stock.slice();
@@ -132,6 +132,8 @@ function localVariants(kit,set){
   if(i===rules.length){save(items,assigned,need,ban,once,locks);return}
   const r=rules[i],idx=r.id;
   next(i+1,items,assigned,need,ban,once,locks,exclusions);
+  if(r.alternate&&assigned.some(([t])=>kit.rules[t].lockAlt===r.alternate))return;
+  if(r.lockAlt&&assigned.some(([t])=>kit.rules[t].alternate===r.lockAlt))return;
   const conflict=r.exclude||r.exclusive;
   if(conflict&&exclusions.includes(conflict))return;
   if(r.need&&!draw(items,r.need)||r.no?.some(k=>items.includes(k)))return;
@@ -183,7 +185,36 @@ export function substitutesUniform(kit,r,v){
  return kit.c.id==='space-marines/Vanguard-Veteran-Squad-With-Jump-Packs'&&
   r.all&&r.give[0]?.includes('combatshield')&&!!v?.owned?.plasmapistol
 }
+function checkSlots(kit,counts,slots,vs){
+ const n=sum(counts);
+ for(const b of kit.source.budgets||[]){
+  let cap=0,each=0;
+  for(const [lower,limit,per]of b.steps)if(n>=lower){cap=limit;each=per||0}
+  let used=0;const uses=new Map();
+  for(let j=0;j<vs.length;j++){
+   const v=vs[j];
+   if(!v||slots[j].role!==b.who)continue;
+   for(const group of b.items){
+    const count=group.length===1?v.owned[group[0]]||0:group.length&&draw(v.items,group)?1:0;
+    used+=count;
+    if(each&&count){
+     const total=(uses.get(group)||0)+count;
+     if(total>each)return {code:'slot',i:-1,limit:each,items:[group]};
+     uses.set(group,total)
+    }
+   }
+   if(used>cap){
+    const i=v.assigned.find(([idx,y])=>kit.rules[idx].give[y].some(k=>b.items.some(xs=>xs.includes(k))))?.[0]??-1;
+    return {code:'slot',i,limit:cap,items:b.items}
+   }
+  }
+ }
+ return null
+}
 export function validatePlan(kit,counts,slots,vs,full=true){
+ if(kit.source.budgets?.length){
+  const issue=checkSlots(kit,counts,slots,vs);if(issue)return issue
+ }
  const limits=kit.rules.map(r=>quantityLimit(r,counts)),totals=kit.rules.map(()=>0),choices=kit.rules.map(()=>[]),uniform=new Map();
  for(let j=0;j<vs.length;j++){
   const v=vs[j];if(!v)continue;
@@ -195,6 +226,13 @@ export function validatePlan(kit,counts,slots,vs,full=true){
   }
   for(let i=0;i<kit.rules.length;i++){
    const r=kit.rules[i];
+   if(r.uniform&&slots[j].role===r.who){
+    const item=r.uniform.findIndex(xs=>draw(v.items,xs));
+    if(item>=0){
+     if(uniform.has(i)&&uniform.get(i)!==item)return {code:'all',i};
+     uniform.set(i,item)
+    }
+   }
    if(!r.all||!legalRoles(kit,r).includes(slots[j].role)||substitutesUniform(kit,r,v))continue;
    const val=v.picks[i].join();
    if(uniform.has(i)&&uniform.get(i)!==val)return {code:'all',i};

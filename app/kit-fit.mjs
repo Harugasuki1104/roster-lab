@@ -126,6 +126,7 @@ export function allowance(kit,r,counts){
 function explain(kit,counts,stock,m,choices,problem){
  const messages=[],base=new Set(kit.roles.flatMap(r=>r.sets.flatMap(s=>s.base)));
  const rules=kit.rules,total=stock.total;
+ if(problem?.code==='slot')messages.push(problem.items.map(g=>labels(kit,g)).join(' / ')+' · 合计上限 '+problem.limit+' 件');
  const other=new Map();
  for(const [i,r]of rules.entries())for(const k of r.give.flat())other.set(k,other.has(k)&&other.get(k)!==i?-1:i);
  for(const [i,r]of rules.entries()){

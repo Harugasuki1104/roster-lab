@@ -81,11 +81,12 @@ export function cardView(db,entry,cardId=entry?.cardId){
  const head=`<h2>${h(entry?.label||c?.name)}</h2><p>${h(entry?.en||c?.name)}　${h(entry?.name)}</p>
  <div class="chips">${(entry?.costs||[]).map(t=>badge('第 '+t.from+' 队起 · '+t.n+' 模型 '+t.points+' 分')).join('')}</div>`;
  if(!c)return head+warnings(['此单位暂缺武器或属性数据。可以保存，须补齐数据卡后计算。']);
- return head+`<p>${h(c.keywords.join(' · '))}</p>
- <div class="scroll profile-table"><table><thead><tr><th>模型</th><th>M</th><th>T</th><th>Sv</th><th>特保</th><th>W</th><th>Ld</th><th>OC</th></tr></thead><tbody>${c.profiles.map(p=>`<tr><td>${h(p.name||c.name)}</td>${[p.M,p.T,p.SV,c.invulnerable.join('/')||'—',p.W,p.LD,p.OC].map((v,i)=>'<td data-stat="'+['M','T','Sv','特保','W','Ld','OC'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
+ const protection=c.invulnerableNotes?.map(s=>({'Against melee attacks only':'仅限近战','Against ranged attacks only':'仅限射击','4+ against melee attacks':'近战特保 4+'}[s]||s));
+ return head+warnings([c.priceWarning,...(protection||[]).map(t=>'特保 · '+t)].filter(Boolean))+`<p>${h(c.keywords.join(' · '))}</p>
+ <div class="scroll profile-table"><table><thead><tr><th>模型</th><th>M</th><th>T</th><th>Sv</th><th>特保</th><th>W</th><th>Ld</th><th>OC</th></tr></thead><tbody>${c.profiles.map(p=>`<tr><td>${h(p.name||c.name)}</td>${[p.M,p.T,p.SV,p.inv!=null?(p.inv?p.inv+'+':'—'):c.invulnerable.join('/')||'—',p.W,p.LD,p.OC].map((v,i)=>'<td data-stat="'+['M','T','Sv','特保','W','Ld','OC'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
  <div class="scroll weapon-table"><table><thead><tr><th>武器与关键词</th><th>射程</th><th>A</th><th>BS/WS</th><th>S</th><th>AP</th><th>D</th></tr></thead><tbody>${c.weapons.map(w=>`<tr><td>${h(db.wp.get(norm(w.name))||w.name)}<small>${h(w.name_traits)}</small></td>${[w.range,w.A,w.BS_WS,w.S,w.AP,w.D].map((v,i)=>'<td data-stat="'+['射程','A',w.range==='Melee'?'WS':'BS','S','AP','D'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
  ${cardCount(c)}<h3>能力与换装</h3>${[...c.core,...c.rules,...c.abilities,...(c.wargearAbilities||[])].map(k=>`<div class="ability">${h(k)} <small>${h(c.effects?.[k]||'')}</small></div>`).join('')}
- ${(c.options||[]).map(t=>'<p>'+h(t)+'</p>').join('')}<p>${c.url?'<a href="'+h(c.url)+'" target="_blank" rel="noopener noreferrer">查看原始卡片 ↗</a>':''}　${h(c.source)}</p>`
+ ${(c.options||[]).map(t=>'<p>'+h(t)+'</p>').join('')}<p>${c.url?'<a href="'+h(c.url)+'" target="_blank" rel="noopener noreferrer">查看原始卡片 ↗</a>':''}　${h(c.source)}${c.reviewSave?'　·　特保经同版资料交叉核对':''}</p>`
 }
 export function database(st){
  const {db,dbf,dbq,legend,ref}=st;const u=db.byId.get(ref)||db.units(dbf)[0];
