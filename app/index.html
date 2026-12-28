@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#122e38">
+<title>军表工坊 · Roster Lab</title>
+<meta name="referrer" content="no-referrer">
+<style>/*STYLE*/</style>
+<script type="text/plain" id="third-party">/*THIRD_PARTY*/</script>
+</head>
+<body>
+<header><div class="wrap top"><button data-a="home" class="brand" aria-label="军表工坊首页">
+<svg width="38" height="42" viewBox="0 0 40 44" fill="none" aria-hidden="true"><path d="M20 2 37 9v16L20 42 3 25V9Z" stroke="#eab972" stroke-width="2"/><path fill="#f4c686" d="m20 7 4 10-3 3v14h-2V20l-3-3zm-12 5 7 4v4l-7-3zm24 0-7 4v4l7-3zM8 20l8 4v5l-8-6zm24 0-8 4v5l8-6z"/></svg>
+<span>军表工坊<small>ROSTER LAB  •  V0</small></span></button>
+<nav aria-label="主导航"><button data-a="home">军表库</button><button data-a="compare">攻防矩阵</button><button data-a="maps">任务地图</button><button data-a="db">资料库</button></nav>
+<div class="spacer"></div><span id="save" role="status"></span><button data-a="backup" class="dark">备份与恢复</button></div></header>
+<div id="save-alert" role="alert" hidden></div>
+<main id="root" class="wrap">正在加载本地快照…</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="modal-title"></dialog>
+<input hidden type="file" id="packfile" accept=".json,application/json">
+<input hidden type="file" id="mapfile" accept=".pdf,application/pdf">
+<input hidden type="file" id="open" accept=".json,application/json">
+<script type="application/json" id="seed">/*SEED*/</script>
+<script id="runtime">/*SCRIPT*/</script></body></html>

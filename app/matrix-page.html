@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#122b39">
+<title>攻防矩阵 · @@AA@@ × @@BB@@ | Roster Lab</title>
+<style>
+@@style@@
+</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="sword" viewBox="0 0 24 24"><path d="m3 21 5-5m-4-4 8 8M7 15 17 3l4-1-1 5-11 10M14 15l7 6m-1-9-8 8M10 8 7 3 2 2l1 5 4 4"/></symbol>
+<symbol id="reverse" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.4m0 3v5"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6m-6 0a9 9 0 1 1 2.5 7"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18l-5-5m5 5-5 5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 6-8 11-8-5-8-11V5zM12 6v11"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="m14 3 7 7m-8-6-5 6H4l10 10v-4l6-7M9 15l-6 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+</defs></svg>
+<header><div class="max mast">
+<div class="brand"><svg viewBox="0 0 44 44" width="40" height="40" fill="none" aria-hidden="true"><path fill="#e2b665" d="m22 0 5 16-5 8-5-8zm-1 26-19-14 2 8 17 10zm2 0 19-14-2 8-17 10zM6 24l15 9v4L9 30zm32 0-15 9v4l12-7zM20 39h4l-2 5z"/></svg>
+<div><h1>攻防矩阵</h1><span>ROSTER LAB　/　v0</span></div></div>
+<div class="armies"><span>@@AA@@ <b>@@PA@@</b></span><em>VS</em><span>@@BB@@ <b>@@PB@@</b></span></div>
+<div class="right"><button id="help"><svg><use href="#info"/></svg>计算口径</button><button id="resetAll"><svg><use href="#reset"/></svg>重置</button></div>
+</div></header>
+<main class="max">
+<noscript>请用支持 JavaScript 的浏览器打开此文件，离线即可使用。</noscript>
+<section class="panel command">
+ <div class="toolbar" id="mainControls">
+  <div class="space"><span class="label">攻守</span><button id="direction" aria-label="切换进攻方"></button></div>
+  <div class="space"><span class="label">阶段</span><div class="seg" id="phase">
+   <button data-phase="fight">近战</button><button data-phase="shoot">射击</button><button data-phase="both">射击＋近战</button><button data-phase="snap">警戒</button>
+  </div></div>
+  <div class="space metric"><span class="label">显示</span><div class="seg"><button data-metric="avg" aria-label="伤害 / 击杀数"><span>伤害 / 击杀数</span></button><button data-metric="wipe" aria-label="满血灭队率"><span>满血灭队率</span></button></div></div>
+  <label id="range" class="space" hidden><span class="label">射距</span><select id="distance" aria-label="射击距离"></select></label>
+ </div>
+ <div class="quickline"><span class="label">常用</span><div id="quick"></div><button id="options" aria-expanded="false"><svg><use href="#sliders"/></svg><span class="desktopText">全部修正</span><span class="compactText">修正与 CP</span> <b id="num"></b><svg><use href="#down"/></svg></button></div>
+ <button id="foldGrid" aria-expanded="true" aria-controls="mainControls" aria-label="收起上方控制区" title="收起控制区"><svg><use href="#down"/></svg></button><div id="phoneState"></div><div class="cpLine"><span class="label">指挥重掷</span><button class="chip" id="atkCP"></button><select id="cpChoice" aria-label="攻击方指挥重掷优先项"><option value="wound">首个失败造伤</option><option value="hit">首个失败命中</option></select><button class="chip" id="defCP"></button><span>首个可救回的失败豁免</span><small id="cpHint"></small></div>
+ <div id="extra" hidden></div>
+ <div id="active"></div>
+</section>
+<section class="panel gridbox" id="gridbox">
+ <div class="strip"><div class="legend"><b id="unitkey"></b><span id="legendLabel"></span><span class="scale">0 <i></i> 100%</span></div>
+ <div class="stripBtns"><button id="rankBtn" aria-haspopup="dialog"><svg><use href="#target"/></svg>单队对比</button><button id="preset" aria-haspopup="dialog">常用场景 <svg><use href="#down"/></svg></button><button id="pinBtn" title="记住当前所有单元格，再改变条件，查看前后差值"></button></div></div>
+ <div id="ref" hidden></div>
+ <div class="viewport" id="scroll"><table id="matrix" aria-label="攻防矩阵"></table></div>
+ <div id="readout" aria-live="polite"></div>
+</section>
+<section id="inspector" class="panel inspector"></section>
+<div class="bottom"><span>@@stamp@@　·　每格独立计算</span><button id="up">回到顶部 ↑</button></div>
+</main>
+<dialog id="adjust" class="phonePanel" aria-labelledby="adjustTitle">
+ <div class="modalH"><h2 id="adjustTitle">修正与指挥重掷</h2><button data-close aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+ <div class="phoneBody">
+  <div id="adjustActions"></div>
+  <div id="adjustOptions"></div>
+ </div>
+ <div class="phoneFoot"><button data-close class="solid">查看矩阵</button></div>
+</dialog>
+<dialog id="rankPanel" class="phonePanel" aria-labelledby="rankTitle">
+ <div class="modalH"><h2 id="rankTitle">单队对比</h2><button data-close aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+ <div class="rankHead">
+  <div class="seg"><button data-axis="A"></button><button data-axis="B"></button></div>
+  <select id="rankUnit" aria-label="固定比较的单位"></select>
+  <p id="fixedName"></p>
+  <div class="rankRow rankLegend"><span id="rankNote"></span><span>扣血 / 击杀</span><span>灭队率</span></div>
+ </div>
+ <div id="rankList" class="phoneBody"></div>
+</dialog>
+<dialog id="resultPanel" class="phonePanel" aria-labelledby="resultTitle">
+ <div class="modalH"><h2 id="resultTitle">武器拆解</h2><button data-close aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+ <div id="resultContent" class="phoneBody"></div>
+</dialog>
+<dialog id="scenes"><div class="modalH"><h2>选择常用场景</h2><button data-close aria-label="关闭"><svg><use href="#x"/></svg></button></div><div id="sceneList"></div></dialog>
+<dialog id="guide"><div class="modalH"><h2>计算口径与规则依据</h2><button data-close aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+<div class="prose">
+<h3>这是一张一对一攻防表</h3>
+<p class="compactText">点行名或列名可固定一支单位，横向比较它的所有对手。单队对比按当前显示的扣血或灭队率降序排列，点一行返回对应格。期望模式的深色格表示扣血占目标总血量的比例高，灭队率模式按概率着色。点「武器拆解」查看逐项结算与伤害分布。</p>
+<p>@@AA@@ 固定为行，@@BB@@ 固定为列。每格均为双方独立满编交手，只有选中条件且适用才计算。各格结果不可当作全军同时花费 CP 的战报。选择「固定对照」记录当前结果。切换攻守会清除对照。</p>
+<h3>这场对局</h3>@@notes@@
+<h3>指挥重掷 · 每方每阶段至多一次</h3>
+<p>两个开关默认关闭。进攻方按所选类别，重掷武器顺序中第一枚仍可重掷的失败命中或造伤。先用武器、光环与团策的免费重掷。同一骰绝不重掷两次。可重掷机会按全部武器共享，警戒方不能再开。</p>
+<p>防守方选第一个可救回的武器池，按当前首个分配模型的有效豁免判断，重掷最低的一枚失败骰，再由低到高结算。没有有效豁免的池跳过。毁灭伤害、独立致命伤、不怕疼都不消耗此重掷。这个固定策略不做全局最优分配，也不重掷攻击次数或伤害骰。</p>
+<p>默认未受战斗震慑，同一阶段同一单位其他计谋优先。组合模式每方射击、近战各一份额度，不跨阶段结转。选中单元格后可查看该阶段实际用掉重掷的概率和冲突原因。其他阶段已灭队的分支不再耗 CP。</p>
+<h3>如何读数</h3>
+<p>实际伤害是平均扣掉的耐伤，最多为全队总血量。击杀数是平均移除模型数，按逐个模型的剩余血量计算。满血灭队率要求护卫与全部角色都被消灭。这些概率来自逐骰分布递推，无抽样波动。「—」表示没有可用攻击，0% 表示当前攻击无法清空目标。极小的非零概率单独标出。</p>
+<p>「射击＋近战」让同一队先打完射击，再按目标剩余血量结算战斗，不直接相加。射距仅影响开火。假定后续能接战，即使射击距离很远，也不计算冲锋成功率、先攻、插队、反击、爆车及自伤。警戒限 24″，普通枪仅自然 6 命中，不能重掷命中或触发暴击，洪流自动命中。</p>
+<h3>分配与骰序</h3>
+<p>先按表中武器顺序结算，自动处理射程、速射、热熔、爆炸、劈砍、双联、致命一击、连击、毁灭伤害及反制。选择目标时，按当时剩余模型数计爆炸与劈砍。每个武器池先从低到高结算豁免，再结算毁灭伤。普通伤与单次毁灭伤不跨模型，独立致命伤逐点结算。命中和造伤掷骰修正合计限制在 ±1，掩体另使 BS 恶化 1。伤害减后最低 1。</p>
+<p>默认护卫在前、角色在后。精准开启时，只有适用武器先分配给可见角色。按当前武器顺序逐池结算，优先使用固有重掷；掷出成功骰时不为追求暴击再掷。假定支援单位满足视线、距离与触发条件，未考虑额外目标或多个进攻单位集火。</p>
+<h3>核对规则 <small>外部链接需联网</small></h3><p>@@stamp@@</p><p class="links">@@sources@@</p>
+</div></dialog>
+<script>
+const army=@@army@@;
+@@standard@@
+@@rules@@
+@@engine@@
+@@ui@@
+</script></body></html>
