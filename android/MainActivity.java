@@ -20,10 +20,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.FilterInputStream;
-import java.net.URL;
-import javax.net.ssl.HttpsURLConnection;
-import java.util.HashMap;
 import java.io.InputStream;
 import java.util.Collections;
 
@@ -31,9 +27,7 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     static final String ORIGIN = "https://appassets.androidplatform.net";
     static final String PAGE = ORIGIN + "/roster/index.html";
-    private static final String DATA = ORIGIN + "/roster/community.tgz";
-    private static final String UPSTREAM = "https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz";
-    private static final int SOURCE_BYTES = 2358249;
+    private final Downloads downloads = new Downloads();
     private static final int NAVY = 0xff122e38;
     private WebView browser;
     private Documents documents;
@@ -78,7 +72,7 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " RosterLabApp/0.2.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " RosterLabApp/0.2.1");
         browser.setBackgroundColor(NAVY);
         browser.setWebViewClient(new OfflineClient());
         browser.setWebChromeClient(new WebChromeClient() {
@@ -96,42 +90,11 @@ public final class MainActivity extends Activity {
         browser.loadUrl(PAGE);
     }
 
-    // WebView's ordinary network stack remains blocked. This read-only route
-    // accepts no URL, query, cookie, request headers or body from the page.
-    // The page independently pins both the archive and JSON SHA-256.
-    private WebResourceResponse fetchSource() {
-        HttpsURLConnection connection = null;
-        try {
-            final HttpsURLConnection remote = (HttpsURLConnection) new URL(UPSTREAM).openConnection();
-            connection = remote;
-            remote.setInstanceFollowRedirects(false);
-            remote.setRequestMethod("GET");
-            remote.setConnectTimeout(15000);
-            remote.setReadTimeout(25000);
-            remote.setUseCaches(false);
-            remote.setRequestProperty("Accept-Encoding", "identity");
-            if (remote.getResponseCode() != 200 || (remote.getContentLengthLong() >= 0
-                    && remote.getContentLengthLong() != SOURCE_BYTES)) throw new IOException("Unexpected archive");
-            InputStream input = new FilterInputStream(remote.getInputStream()) {
-                @Override public void close() throws IOException {
-                    try { super.close(); } finally { remote.disconnect(); }
-                }
-            };
-            HashMap<String, String> headers = new HashMap<>();
-            headers.put("Cache-Control", "no-store");
-            headers.put("X-Content-Type-Options", "nosniff");
-            return new WebResourceResponse("application/octet-stream", null, 200, "OK", headers, input);
-        } catch (IOException | SecurityException failure) {
-            if (connection != null) connection.disconnect();
-            return new WebResourceResponse("text/plain", "utf-8", 502, "Source unavailable",
-                    Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
-        }
-    }
-
     private final class OfflineClient extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-            if (!req.isForMainFrame() && "GET".equals(req.getMethod()) && DATA.equals(req.getUrl().toString())) {
-                return fetchSource();
+            if (!req.isForMainFrame() && "GET".equals(req.getMethod()) && req.getUrl().toString().startsWith(ORIGIN + "/roster/")) {
+                WebResourceResponse response = downloads.fetch(req.getUrl().toString());
+                if (response != null) return response;
             }
             if (req.isForMainFrame() && "GET".equals(req.getMethod()) && PAGE.equals(req.getUrl().toString())) {
                 try {
@@ -153,7 +116,7 @@ public final class MainActivity extends Activity {
             if (req.hasGesture() && "https".equals(uri.getScheme()) && uri.getUserInfo() == null
                     && ("wahapedia.ru".equals(host) || "github.com".equals(host) || "listhammer.info".equals(host)
                     || "40kdc.alpacasoft.dev".equals(host) || "pypi.org".equals(host)
-                    || "creativecommons.org".equals(host) || UPSTREAM.equals(uri.toString())
+                    || "creativecommons.org".equals(host) || Downloads.isArchive(uri.toString())
                     || "40k-rules.warhammer-community.com".equals(host)
                     || "assets.warhammer-community.com".equals(host) || "www.warhammer-community.com".equals(host))) {
                 try {
