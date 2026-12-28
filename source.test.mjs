@@ -18,8 +18,8 @@ import {cohorts,editsFor,applyChange,writePlan} from './app/kit-edit.mjs';
 import {formationContext} from './app/formation.mjs';
 
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-test('HTML and Android use the same pinned HTTPS archive and no general WebView network access',()=>{
- const host=read('android/MainActivity.java'),manifest=read('android/AndroidManifest.xml');
+test('HTML and Android share the fallback archive, with no general WebView network access',()=>{
+ const host=read('android/MainActivity.java')+read('android/Downloads.java'),manifest=read('android/AndroidManifest.xml');
  assert.ok(host.includes('"'+release.url+'"'));
  assert.ok(host.includes('SOURCE_BYTES = '+release.bytes+';'));
  assert.ok(host.includes('setBlockNetworkLoads(true)')&&host.includes('setInstanceFollowRedirects(false)'));

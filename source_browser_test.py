@@ -12,8 +12,19 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / "dist/RosterLab-v0.2.0.html"
+PAGE = ROOT / "dist/RosterLab-v0.2.1.html"
 ARCHIVE = os.getenv("ROSTERLAB_ARCHIVE")
+INDEX = "https://pypi.org/pypi/wh40kdc/json"
+BASE = "https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz"
+
+
+def metadata(version, url, size, digest):
+    return {"info": {"name": "wh40kdc", "version": version, "yanked": False},
+            "urls": [{"packagetype": "sdist", "filename": url.split("/")[-1], "yanked": False,
+                      "url": url, "size": size, "digests": {"sha256": digest}}]}
+
+
+BASE_INFO = metadata("1.6.2", BASE, 2358249, "4f396137cc088c670ec78bdd405a2e1a04df012db885557b2832d00f9bd90dd8")
 
 
 def run(browser, width):
@@ -24,7 +35,7 @@ def run(browser, width):
     def intercept(route):
         url = route.request.url
         requests.append(url)
-        if not url.startswith("https://files.pythonhosted.org/packages/"):
+        if url not in [INDEX, BASE]:
             errors.append("Unexpected network request " + url[:75])
             return route.abort()
         if mode == "slow":
@@ -32,6 +43,8 @@ def run(browser, width):
             return
         if mode == "unavailable":
             return route.abort("internetdisconnected")
+        if url == INDEX:
+            return route.fulfill(status=200, json=BASE_INFO, headers={"Access-Control-Allow-Origin": "*"})
         body = Path(ARCHIVE).read_bytes()
         if mode == "corrupt":
             body = body[:-1] + bytes([body[-1] ^ 1])
@@ -52,7 +65,8 @@ def run(browser, width):
     p = tab()
 
     def click(action, page=p):
-        el = page.locator('[data-a="' + action + '"]:visible').first
+        scope = page.locator("dialog[open]") if page.locator("dialog[open]").count() else page
+        el = scope.locator('[data-a="' + action + '"]:visible').first
         if width < 800:
             el.tap()
         else:
@@ -101,10 +115,10 @@ def run(browser, width):
         mode = "ok"
         click("online")
         check("实战数据")
-        assert len(requests) == 4
+        assert requests == [INDEX, INDEX, INDEX, BASE, INDEX, BASE]
         p.reload()
         check("实战数据")
-        assert len(requests) == 4
+        assert requests == [INDEX, INDEX, INDEX, BASE, INDEX, BASE]
         assert p.locator(".pack-strip").get_by_text("Powered by 40kdc-data", exact=False).count()
         click("packs", stale)
         click("backpack", stale)
@@ -145,7 +159,7 @@ def run(browser, width):
             click("choosearchive")
         chooser.value.set_files(Path(ARCHIVE))
         check("实战数据")
-        assert len(requests) == 5 and len(set(requests)) == 1
+        assert requests == [INDEX, INDEX, INDEX, BASE, INDEX, BASE, INDEX]
     assert not errors, errors
     print("PASS", width, "px", "all source tests" if ARCHIVE else "offline failure and cancel")
     ctx.close()

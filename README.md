@@ -1,6 +1,6 @@
 # 军表工坊 · Roster Lab
 
-[下载 v0.2.0 / Download v0.2.0](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.0) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
+[下载 v0.2.1 / Download v0.2.1](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.1) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
 
 军表工坊是一款以本地存储为主的桌面战棋工具。你可以建两份军表，在一张表里比较每对单位的预期伤害、击杀模型数和满血灭队概率。界面为简体中文。HTML 和安卓应用共用同一套编辑器和概率算法，建表和计算可以离线完成，无需账号或大模型。
 
@@ -8,15 +8,26 @@
 
 | 文件 | 如何使用 |
 | --- | --- |
-| [RosterLab-v0.2.0.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.0/RosterLab-v0.2.0.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
-| [RosterLab-v0.2.0.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.0/RosterLab-v0.2.0.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
-| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.0/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
+| [RosterLab-v0.2.1.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.1/RosterLab-v0.2.1.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
+| [RosterLab-v0.2.1.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.1/RosterLab-v0.2.1.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
+| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.1/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
 
-**第一次使用**　打开首页，点「一键获取真实数据」。应用从 [PyPI](https://pypi.org/project/wh40kdc/1.6.2/) 获取 2.36 MB 的社区数据源，在设备上校验、转换并切换到实战库。成功后可断网重开。只想体验界面时可以直接使用演练库。
+**首次安装**　打开首页，点「一键获取真实数据」。应用从 [PyPI](https://pypi.org/project/wh40kdc/) 获取社区整理的单位和价目，在本机校验并转换。显示「已离线保存」后就可以断网建表、编辑和计算。
 
-- 这版固定使用 11 版 2026 年 12 月 9 日的快照，包含 30 份阵营价目、36 个阵营与战团选项、1,015 张单位卡。未收录传奇、仅限巡逻队的卡和没有价格的条目。单位名与武器名以英文为主，支持部分中文别名。编组、换装与技能细节见[核对记录](PACKS.md)。
-- 无法直连时，在浏览器中[下载原文件](https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz)，进入「数据包 → 选择已下载的压缩包」，无需解压。两个入口都校验原文件及内部 JSON 的 SHA-256，不执行包内代码。
-- 获取数据会访问 PyPI 的文件服务，服务方可见正常下载请求的网络信息。应用不发送军表、备份或设备标识。没有后台更新。APK 仅增加联网权限。需要完全无联网权限的安装包时，可使用[原版 v0](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0)。
+### 更新数据和更新应用
+
+| 需求 | 操作 |
+| --- | --- |
+| 规则调整、单位或分数有变化 | 在实战库首页点 **更新数据**。有兼容新版时会自动下载、核验并重算军表，已是同版时只查索引。 |
+| 想继续按上一版打比赛 | 点 **数据包 → 回退上一版**。再次进入可恢复较新版。保留最近两个数据版本，军表共用同一份，切换时不撤销玩家的编辑。 |
+| 更新编辑器或计算引擎 | 点顶栏的 **检查更新**。应用会查询 GitHub 最新正式版，提供[发布页直达链接](https://github.com/Harugasuki1104/roster-lab/releases/latest)。安装和替换文件仍由用户决定。 |
+| 从 v0.2.0 升级 | 安卓直接覆盖安装。HTML 用户先在旧文件里导出 JSON，再打开新文件并获取实战数据。如果原军表没有自动显示，导入先前的备份。 |
+
+普通数据更新无需等待本仓库发版。社区包的发布可能晚于官方 FAQ，包版本变化也可能只是修正录入错误。请看「数据包」中的**规则日期**和**社区数据包版本**。新机制、数据格式大改、地图手册及换版仍可能需要更新应用。用户导出的随身版保持原有快照。
+
+- 已核对的基础版是 11 版 2026 年 12 月 9 日的 [wh40kdc 1.6.2](https://pypi.org/project/wh40kdc/1.6.2/)，约 2.36 MB，含 30 份阵营价目、36 个阵营与战团选项、1,015 张有分值的常规单位卡。后续数量随数据源变化。未收录传奇与仅限巡逻队的卡，保留英文名和部分中文别名。详见[数据与校验记录](PACKS.md)。
+- 无法直连时，可在「数据包 → 数据范围与离线导入」下载原始压缩包，再点「选择已下载的压缩包」。无需解压。基础版可完全离线导入，更新版要先在本机取得 PyPI 校验记录。
+- 「更新数据」访问 PyPI 版本索引和文件服务，「检查更新」访问 GitHub 的公开版本接口。只在用户点击时请求，服务器可见常规网络信息。应用不发送军表、备份或设备标识。安卓只申请联网权限，仍提供[无联网权限的 v0](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0)。
 - **[Powered by 40kdc-data](https://40kdc.alpacasoft.dev/)** · © 2026 Alpaca Software 与 40kdc 社区贡献者。社区整理内容采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，应用在本机筛选、转换、修正并补充部分中文别名。原作和商标权利保留，详见[声明](NOTICE.md)。
 
 ### 生成矩阵
@@ -58,7 +69,7 @@ python build.py
 node --test
 ```
 
-输出在 `dist/`。运行 `python source_browser_test.py` 可模拟下载失败、取消等情况。将环境变量 `ROSTERLAB_ARCHIVE` 指向仓库外的原始 `wh40kdc-1.6.2.tar.gz` 后，`node --test` 和上述浏览器测试还会检查全库配装、切换与恢复。所有测试都能在离线环境运行。
+输出在 `dist/`。浏览器测试可分别运行 `python browser_test.py`、`python source_browser_test.py` 和 `python update_browser_test.py`。将环境变量 `ROSTERLAB_ARCHIVE` 指向仓库外的原始 `wh40kdc-1.6.2.tar.gz` 后，测试还会核对全库配装，并在内存中模拟新版价目、校验失败、存储空间不足、旧版缓存和离线回退。模拟版本仅供测试，不会写入发布文件或联网。
 
 可选界面测试需要安装 Python Playwright 和 Chromium，或用 `CHROME_PATH` 指向本机 Chrome，再运行 `python browser_test.py`。
 
@@ -78,17 +89,22 @@ node --test
 
 ### Get started
 
-1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.0). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
-2. Select **一键获取真实数据** on the home page to download and convert [wh40kdc 1.6.2](https://pypi.org/project/wh40kdc/1.6.2/) locally. Once cached, it works offline. To try the fictional practice library, skip this step.
+1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.1). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
+2. Choose **一键获取真实数据** to fetch the latest compatible community data from [PyPI](https://pypi.org/project/wh40kdc/). Once cached, the data works offline. For a trial with fictional units, skip this step.
 3. In **军表库**, assign two rosters to **A** and **B**. Open **攻防矩阵** and select **生成攻防矩阵**.
 4. Switch attack direction, combat phase and metric. Select a cell for a damage distribution and weapon breakdown. Pin a result, then adjust range, cover, command rerolls and available rule options.
 5. Edit model counts, loadouts and attached characters. Build from scratch or paste a supported Chinese roster export.
 
-The public release ships with five original practice rosters and 20 fictional unit cards. **赛事参考** links to five December 2026 tournament lists with short editorial summaries. The optional download opens a separate library with five small practice groups built on real profiles. Tournament references are separate. The 11th edition snapshot is pinned to 9 December 2026 and has 1,015 priced, non-Legends cards across 30 price lists, with 36 faction and chapter choices. Combat Patrol exclusives are excluded. Many names remain in English. Check [coverage and known exceptions](PACKS.md) before play. No full game database, publisher artwork, official rulebook, player directory or personal roster archive is distributed.
+The public release ships with five original practice rosters and 20 fictional unit cards. **赛事参考** links to five December 2026 tournament lists with short editorial summaries. The optional download opens a separate library with five small practice groups built on real profiles. Tournament references are separate. The verified 11th edition baseline is dated 9 December 2026 and has 1,015 priced, non-Legends cards across 30 price lists, with 36 faction and chapter choices. Combat Patrol exclusives are excluded. Many names remain in English. Check [coverage and known exceptions](PACKS.md) before play. No full game database, publisher artwork, official rulebook, player directory or personal roster archive is distributed.
 
 **[Powered by 40kdc-data](https://40kdc.alpacasoft.dev/)** · © 2026 Alpaca Software and 40kdc community contributors. Their enrichment data is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local processing filters the snapshot, converts data structures, applies reviewed fixes and adds Chinese search aliases. Underlying works and trademarks retain their respective rights.
 
-The app makes a single HTTPS GET to PyPI's file host on request, without sending rosters or analytics. The host sees ordinary network metadata. There are no background syncs. Both the archive and its JSON member are checked against pinned SHA-256 digests. No package code is run. If direct access fails, download the source archive from PyPI and select **数据包 → 选择已下载的压缩包** without unpacking it. The only APK permission is INTERNET. The [original v0 build](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0) remains available without that permission.
+### Updating rules and software
+
+- **更新数据** checks PyPI on demand. Compatible changes to prices, profiles and supported equipment do not require a new HTML file or APK. If the same version is installed, the app skips the archive. A package update may fix community data without changing the rules date. Community releases may lag behind official FAQs.
+- **数据包 → 回退上一版** switches to the previous locally stored dataset. **恢复较新版** brings the newer one back. Both use the same roster library and recalculate points while preserving manual overrides. Check any newly flagged loadouts.
+- **检查更新** checks the [latest GitHub release](https://github.com/Harugasuki1104/roster-lab/releases/latest) for an application update. A new edition, incompatible schema, new rule mechanic or map handbook may require new software. Android users can install over v0.2.0. Export a roster backup before changing the HTML filename or location.
+- No background requests, account or telemetry. A user action retrieves release metadata from PyPI or GitHub. Archives are fetched only from PyPI's file host, verified against their published SHA-256 digest and decoded locally. No downloaded code runs. Offline import accepts the baseline archive or an archive whose metadata was previously obtained. The APK requests only INTERNET. The [original v0 build](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0) retains its offline-only permissions.
 
 ### Mission maps
 
@@ -104,7 +120,7 @@ Every matrix cell starts at full strength. The engine propagates discrete dice d
 
 ### Build and verify
 
-Run `python build.py` with Python 3.11+ for `dist/RosterLab-v0.2.0.html` and `node --test` with Node.js 22+ for the core tests. The build uses the Python standard library and bundled sources. For offline browser tests, install Python Playwright and Chromium or set `CHROME_PATH`, then run `python browser_test.py` and `python source_browser_test.py`. Set `ROSTERLAB_ARCHIVE` to a local copy of the original PyPI source archive outside this repository to include full offline conversion, editing, cache and rollback tests.
+Run `python build.py` with Python 3.11+ for `dist/RosterLab-v0.2.1.html` and `node --test` with Node.js 22+ for the core tests. For offline browser tests, install Python Playwright and Chromium or set `CHROME_PATH`, then run `python browser_test.py`, `python source_browser_test.py` and `python update_browser_test.py`. The optional `ROSTERLAB_ARCHIVE` variable selects an unmodified wh40kdc 1.6.2 source archive outside this repository. The upgrade tests generate a hypothetical future revision in memory without shipping the data.
 
 The Android build needs JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME`. Provide your own keystore with `ROSTERLAB_KEYSTORE`, `ROSTERLAB_PASSWORD` and optionally `ROSTERLAB_ALIAS`. Run `python apk.py`. Windows users may generate a local key once with `python apk.py --init-signing`. Keep the key private and reuse it for upgrades. Builds signed with a different key cannot update the release in place.
 
