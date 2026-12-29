@@ -17,6 +17,8 @@ import org.json.JSONObject;
 /** Read-only endpoints. A page cannot choose the HTTPS URL, headers or request body. */
 final class Downloads {
     private static final String LOCAL = MainActivity.ORIGIN + "/roster/";
+    private static final String COMPANION = "https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf";
+    private static final int COMPANION_LENGTH = 19467138;
     private static final String INDEX = "https://pypi.org/pypi/wh40kdc/json";
     private static final String APP = "https://api.github.com/repos/Harugasuki1104/roster-lab/releases/latest";
     private static final String UPSTREAM = "https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz";
@@ -75,7 +77,7 @@ final class Downloads {
             remote.setReadTimeout(25000);
             remote.setUseCaches(false);
             remote.setRequestProperty("Accept-Encoding", "identity");
-            remote.setRequestProperty("User-Agent", "RosterLab/0.2.2");
+            remote.setRequestProperty("User-Agent", "RosterLab/0.2.3");
             if (remote.getResponseCode() != 200) throw new IOException("Unexpected status");
             long size = remote.getContentLengthLong();
             if (size > limit || (exact && size >= 0 && size != limit)) throw new IOException("Unexpected size");
@@ -115,6 +117,8 @@ final class Downloads {
             } else if (path.equals(LOCAL + "app-release.json")) {
                 bytes = get(APP, 256 * 1024, false);
                 json = true;
+            } else if (path.equals(LOCAL + "event-companion.pdf")) {
+                bytes = get(COMPANION, COMPANION_LENGTH, true);
             } else if (path.equals(LOCAL + "community.tgz")) {
                 bytes = get(UPSTREAM, SOURCE_BYTES, true);
             } else {
