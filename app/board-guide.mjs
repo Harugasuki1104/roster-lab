@@ -2,6 +2,7 @@ import {drawTerrain,terrainInfo,terrainLegend} from './terrain.mjs';
 import {h} from './html.mjs';
 import {guideFile,missions,missionId,battlefield,schematic} from './battlefields.mjs';
 import {guideCache,embeddedGuide,verifyGuide,openGuide,viewportReader,fetchGuide} from './guide-file.mjs';
+import {guideFailure} from './guide-compat.mjs';
 
 const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 const control=(key,name,opts='')=>`<button type="button" data-map="${key}" ${opts}>${name}</button>`;
@@ -186,7 +187,7 @@ export function boardGuide(root,kit,toast,atlas=null){
   }catch(ex){
    if(job!==id||!view)return;
    prevKey='';
-   if(atlas){mode='measure';plate=-1;message='原图暂时无法显示，已切回内置尺寸图。';refresh()}
+   if(atlas){mode='measure';plate=-1;message=guideFailure(ex,'render');refresh()}
    else sketch(r,'此设备未能绘制手册，已显示部署区。请用右上方链接打开官方原图。');
    console.warn('Guide view',ex.message)
   }
@@ -232,6 +233,8 @@ export function boardGuide(root,kit,toast,atlas=null){
  async function open(file,persist=false){
   if(checking||doc)return;
   const id=++attempt;
+  const picked=persist&&file instanceof File;
+  let stage='verify';
   checking=loading=true;message='';status='正在读取手册';refresh();
   try{
    if(!file&&embedded)file=embeddedGuide(embedded);
@@ -243,17 +246,21 @@ export function boardGuide(root,kit,toast,atlas=null){
    }
    const bytes=await verifyGuide(file);
    if(id!==attempt)return;
+   // PDF.js can transfer the byte buffer to a worker. Snapshot a File now,
+   // while its verified bytes are available. A downloaded Blob is already
+   // independent of the Android document provider and needs no second read.
+   if(picked)file=new Blob([bytes],{type:'application/pdf'});
+   stage='open';
    const next=await openGuide(kit,bytes);
    if(id!==attempt){await next.loadingTask.destroy();return}
    doc=next;if(!atlas||persist||!preferred){mode='map';plate=-1}
    if(persist){preferred=false;zoom=turn=0}
    if(persist){
     try{
-     // Persist a snapshot, not a File backed by a removable Android document provider.
-     const snapshot=new Blob([await file.arrayBuffer()],{type:'application/pdf'});
-     await guideCache('write',snapshot);
+     await guideCache('write',file);
+     if(id!==attempt)return;
      cached=true
-    }catch{message='浏览器未能保存手册，本次仍可使用。'}
+    }catch{if(id!==attempt)return;cached=false;message='浏览器未能保存手册，本次仍可使用。'}
    }
    if(!embedded)storedBlob=cached?null:file;
    status=embedded?'本机手册 · 离线可用':cached?'已保存在本机 · 离线可用':'本次已打开 · 未持久保存'
@@ -261,11 +268,20 @@ export function boardGuide(root,kit,toast,atlas=null){
    if(id!==attempt)return;
    status='';
    if(file){
-    message=/^(请选用|当前浏览器|手册页)/.test(ex.message)?ex.message:'无法打开手册，请用最新版 Chrome、Edge 或 Android 系统 WebView 重试，或打开官方页码链接。';
+    message=guideFailure(ex,stage);
     console.warn('Local guide',ex.message)
    }else message='不能读取本机缓存。仍可选择 PDF 在本次使用。'
   }finally{
-   if(id===attempt){checking=loading=false;refresh()}
+   if(id===attempt){
+    checking=loading=false;refresh();
+    // The mobile file picker can be a whole screen below the map. Return to
+    // the result after an explicit choice, never on a background cache read.
+    if(picked&&matchMedia('(max-width: 760px)').matches)requestAnimationFrame(()=>{
+     if(id!==attempt||!view||viewer?.open)return;
+     const board=view.querySelector('.bg-board'),top=board.getBoundingClientRect().top;
+     if(top<0||top>innerHeight*.35)board.scrollIntoView({block:'start'})
+    })
+   }
   }
  }
  async function forget(){

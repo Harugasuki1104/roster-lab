@@ -1,5 +1,6 @@
 import {inAndroid} from './android.mjs';
 import {guideFile,guideCrop} from './battlefields.mjs';
+import {pdfModulePrefix} from './guide-compat.mjs';
 
 // This store is independent of the roster vault and all backup / export operations.
 export function guideCache(op,blob){
@@ -43,17 +44,18 @@ export async function verifyGuide(blob){
 let modulePromise;
 async function loadPdfKit(kit){
  if(!modulePromise)modulePromise=(async()=>{
-  // The blobs contain only the two vendor modules hashed by the build, never file contents.
-  const [main,worker]=await Promise.all(kit.map(async payload=>{
+  // Static local compatibility bindings precede the two hash-pinned modules.
+  const [main,worker]=await Promise.all(kit.map(async (payload,i)=>{
    const stream=new Blob([decode(payload)]).stream().pipeThrough(new DecompressionStream('gzip'));
    const bytes=await new Response(stream).arrayBuffer();
-   return URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))
+   return URL.createObjectURL(new Blob([pdfModulePrefix(i===1),bytes],{type:'text/javascript'}))
   }));
   try{
    const lib=await import(main);
    lib.GlobalWorkerOptions.workerSrc=worker;
    return lib
-  }finally{URL.revokeObjectURL(main)}
+  }catch(error){URL.revokeObjectURL(worker);throw error}
+  finally{URL.revokeObjectURL(main)}
  })().catch(error=>{modulePromise=null;throw error});
  return modulePromise
 }
