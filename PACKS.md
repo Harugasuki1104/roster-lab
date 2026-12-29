@@ -2,7 +2,7 @@
 
 ## 获取和更新实战数据
 
-- **首次安装**　v0.2.2 正式版内置经过筛选、转换和压缩的 1.6.3 数据及 45 张离线布局。已有选择保持不变。使用 1.6.2 的用户可在「数据包」点击「使用内置 1.6.3」。演练库和手动导入的军表库保持独立。无可写存储时可临时使用内置数据，请及时导出军表。
+- **首次安装**　v0.2.3 正式版内置经过筛选、转换和压缩的 1.6.3 数据及 45 张离线布局。已有选择保持不变。使用 1.6.2 的用户可在「数据包」点击「使用内置 1.6.3」。演练库和手动导入的军表库保持独立。无可写存储时可临时使用内置数据，请及时导出军表。
 - **更新**　在实战库首页或「数据包」里点「更新数据」。同一版本只核对 [PyPI 索引](https://pypi.org/pypi/wh40kdc/json)。发现更高且兼容的版本时，自动切换并按新价目重算。同一版应用可以经历多次 FAQ。
 - **离线使用**　实战库存储在设备上。未联网时可在「数据包」选择「回退上一版」或「恢复较新版」。两版共用玩家最新的军表编辑。若需找回某次编辑，请用「备份与恢复」。
 - **直接下载失败**　如果版本索引读取成功，可按错误页的链接在浏览器中下载原始压缩包，然后点「选择已下载的压缩包」。也可在离线设备导入[基础版原文件](https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz)。本机未知的新包需要先读取 PyPI 校验信息。无需解压。
@@ -14,7 +14,7 @@
 2. [文件校验](app/online-source.mjs)只从 `files.pythonhosted.org` 的指定项目路径读取源码包。校验地址、长度和 PyPI 发布记录中的 SHA-256，按精确路径提取唯一所需文件 `src/wh40kdc/_bundle.json`，不安装、导入或运行包内代码。索引最多 1 MiB，压缩包最多 8 MiB，内层 JSON 最多 24 MiB。1.6.2 和 1.6.3 还内置 JSON 校验值。新版在首次核验整包后计算并记录内部摘要。
 3. 规则日期取自 11 版当前有价单位引用的版本。数据包发布时间和规则日期分开处理。核对结构、卡片数量、编制和示例军表，并试算用户军表的副本。只对与核对记录相符的原始字段和替代字段应用[特定修正](app/source-review.mjs)。新数据结构异常或单位数突然减少超过 5% 时暂停替换，保留旧版本。
 4. [本地存储](app/pack-store.mjs)通过单次 IndexedDB 事务切换选择和当前、上一版缓存。更新中断、摘要不符、空间不足或其他窗口先行切换时，不改当前实战库。自动更新不会降低包版本或规则日期，只有用户主动选择回退才能切换到旧数据。
-5. [安卓网络层](android/Downloads.java)只提供固定的 GitHub 与 PyPI 版本查询、基础文件和最近一次 PyPI 索引指向的下载。WebView 的一般网络加载仍然关闭。两端都不会在启动、离线编辑或计算时自动联网。
+5. [安卓网络层](android/Downloads.java)只提供固定的 GitHub 与 PyPI 版本查询、基础文件、指定的英文赛事手册和最近一次 PyPI 索引指向的下载。WebView 的一般网络加载仍然关闭。两端都不会在启动、离线编辑或计算时自动联网。
 
 ### 内置版和兼容范围
 
@@ -22,7 +22,7 @@
 
 上一版 1.6.2 仍可用作离线基础版，两个版本的规则日期均为 2026-12-09。压缩包版本顺序与规则日期分别核对。
 
-| v0.2.2 内置版来源 | 内容 |
+| v0.2.3 内置版来源 | 内容 |
 | --- | --- |
 | 数据源 | [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) |
 | 对应版本 | 11 版，2026-12-09，MFM 1008。此表仅记录初始核对结果。当前版本可在「数据包」查看。 |
@@ -38,6 +38,10 @@
 - [版本修正](app/source-review.mjs)依据同版资料对照，限指定条目复用下载包内部已核实相同的字段。例如[神鸟歼灭者](https://www.tacticalreroll.com/factions/adeptus-custodes/caladius-annihilator-grav-tank/)的特保、[蛮兽无畏](https://www.tacticalreroll.com/factions/space-marines/brutalis-dreadnought/)的防御档、部分兽人单位的特保和先锋老兵的等离子档位。核对参考还包括[官方规则与价目表](https://40k-rules.warhammer-community.com/zh)、[Wahapedia](https://wahapedia.ru/wh40k11ed/) 和 [Tactical Reroll](https://www.tacticalreroll.com/)。社区站点间可能共用资料。自动测试验证程序行为，不能证明每个数值和特殊规则都正确。
 - Wolf Guard Headtakers 的来源仍标为预发布，同人数带不带猎狼的价格不全。请核对原卡并手动指定。分裂或复活后新增模型、特殊阵营组合、少数单位的条件装备、强化和技能可能需要人工处理。请看军表提示和矩阵的「计算范围」。赛事判定以对应规则和主办方为准。
 - 实战、演练、手动导入各自保留军表。下载后可从「数据包」切换。下载异常、校验摘要不符、浏览器存储不足或另一窗口已切换时，当前选择和缓存保持不变。备份 JSON 不含数据库。换机时先恢复匹配的数据源再导入军表。
+
+**本机地图**　内置 45 张布局由程序绘制。点击「高清原图」时，浏览器向官方文件服务请求指定字节范围，安卓端通过限定的本地路径读取同一官方文件。仅接受 [指定的手册版本](app/battlefields.mjs)。[阅读器](app/guide-file.mjs)校验长度与 SHA-256，确认页数后在本机显示，并把手册存入单独的 IndexedDB。清除浏览器数据或更换存储环境后可能需要重新下载。
+
+**中英文显示**　[名称词表](app/zh-lexicon.mjs)和[显示与搜索](app/labels-zh.mjs)独立于数据包。新旧社区包按当前卡片可用装备建立中文反查，单位 ID、英文档位与分数保留。未知名称使用原文。已修正源数据以排除列表表达的「反非巨兽且非载具」条件，旧缓存中相应的三个损坏关键词在读取时修复。
 
 **何时需要更新程序**　普通分数、单位、武器和已支持的装备规则由社区包更新。全新机制、数据格式或主版本变化、译名补充和地图手册需要单独核对。只有相关程序逻辑或内置资源改变时才需发布新版 HTML 和 APK。维护者可将 `ROSTERLAB_ARCHIVE` 指向 1.6.2、`ROSTERLAB_EMBED` 指向 1.6.3 的原始压缩包，运行 `node --test` 和 `python update_browser_test.py`。仅在重新核对后调整 `source-review.mjs` 中的修正指纹。请勿提交上游压缩包、JSON、玩家军表或随身版。
 
@@ -102,9 +106,9 @@
 
 ## English workflow
 
-The HTML and APK update their 11th-edition data separately from the software. Release v0.2.2 includes a compressed offline 1.6.3 snapshot and 45 board layouts. Existing data choices are preserved. From 1.6.2 choose **使用内置 1.6.3** for an offline upgrade. The converter filters out-of-scope records before checking equipment and rejects missing essential stats. Choose **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. Both 1.6.2 and 1.6.3 have pinned inner digests. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
+The HTML and APK update their 11th-edition data separately from the software. Release v0.2.3 includes a compressed offline 1.6.3 snapshot and 45 board layouts. Existing data choices are preserved. From 1.6.2 choose **使用内置 1.6.3** for an offline upgrade. The converter filters out-of-scope records before checking equipment and rejects missing essential stats. Choose **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. Both 1.6.2 and 1.6.3 have pinned inner digests. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
 
-A single transaction commits the new cache and selection. **数据包 → 回退上一版** switches to the previous data offline. **恢复较新版** reverses that choice without deleting newer roster edits. **选择已下载的压缩包** uses the baseline or previously obtained package metadata. **检查更新** checks GitHub for application releases. Significant format or engine changes may still require an app release.
+A single transaction commits the new cache and selection. **数据包 → 回退上一版** switches to the previous data offline. **恢复较新版** reverses that choice without deleting newer roster edits. **选择已下载的压缩包** uses the baseline or previously obtained package metadata. **检查更新** checks GitHub for application releases. Significant format or engine changes may still require an app release. The bilingual label dictionary is independent of the data archive. Equipment aliases are scoped to individual cards. The optional handbook is fetched only on request, checked by size, SHA-256 and page count, and cached separately on the device.
 
 **[Powered by 40kdc-data](https://40kdc.alpacasoft.dev/)** · © 2026 Alpaca Software and 40kdc community contributors. Community enrichment is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local changes include field selection, conversion, limited Chinese aliases and [version-specific corrections](app/source-review.mjs). See [notices](NOTICE.md) for rights and sources.
 

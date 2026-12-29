@@ -41,11 +41,41 @@ test('built-in 45 boards, all four orientations, markers, readable tags and vali
    }
   }
   for(const turn of [0,90,180,270]){
-   const {svg}=drawTerrain(atlas,r,turn);
+   const {svg,plan}=drawTerrain(atlas,r,turn);
+   assert.equal(plan.ids.length,r.page===36?9:8);
+   assert.equal(plan.other.length,r.page===36?2:0);
+   assert.match(svg,/data-grid="1"/);
+   assert.doesNotMatch(svg,/>(AB|CD|EF|GH)<\/text>/);
+   assert.equal((svg.match(/data-dim=/g)||[]).length,plan.lines.length);
+   const numbered=drawTerrain(atlas,r,turn,-1,false);
+   assert.ok(!numbered.plan);
+   assert.match(numbered.svg,/>(AB|CD|EF|GH)<\/text>/);
+   if(r.page===9&&turn===0)assert.ok(plan.lines.some(l=>l.distance===16.25));
+   if(r.page===21&&turn===0)assert.ok(plan.lines.some(l=>l.distance===25));
+   const size=turn%180?[60,44]:[44,60];
+   const check=layout=>{
+    const boxes=[],seen=new Set();
+    for(const {plates,pos,start,distance,axis,label:v} of layout.lines){
+     for(const p of plates)seen.add(p);
+     assert.ok(start[axis]===0||start[axis]===size[axis]);
+     assert.equal(pos[1-axis],start[1-axis]);
+     assert.ok(Math.abs(distance-Math.abs(pos[axis]-start[axis]))<.001);
+     assert.ok(distance>=0&&distance<=size[axis]/2);
+     assert.ok(v.x-v.w>=-.05&&v.y-v.h>=-.05&&v.x+v.w<=size[0]+.05&&v.y+v.h<=size[1]+.05);
+     for(const b of boxes)assert.ok(Math.abs(v.x-b.x)>=v.w+b.w||Math.abs(v.y-b.y)>=v.h+b.h);
+     boxes.push(v)
+    }
+    assert.deepEqual(seen,new Set(layout.ids))
+   };
+   check(plan);
    assert.equal((svg.match(/data-marker=/g)||[]).length,r.count);
    assert.equal((svg.match(/data-plate=/g)||[]).length,16);
    assert.doesNotMatch(svg,/NaN|undefined|<image|<script/i);
    for(const p of items){
+    const focus=drawTerrain(atlas,r,turn,p.index);
+    assert.equal(focus.plan.lines.length,4);
+    assert.deepEqual(focus.plan.ids,[p.index]);
+    check(focus.plan);
     const caption=terrainInfo(p,turn);
     let [x,y]=p.pin;
     const [w,h]=turn%180?[60,44]:[44,60];

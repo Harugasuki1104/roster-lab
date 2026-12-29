@@ -8,7 +8,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / 'dist/RosterLab-v0.2.2.html'
+PAGE = ROOT / 'dist/RosterLab-v0.2.3.html'
 
 
 def exercise(browser, width):
@@ -66,7 +66,18 @@ def exercise(browser, width):
         find('.pack-strip.src-ready').wait_for()
         tidy()
         act('duel')
-        choose(0, 'Allarus')
+        choose(0, '锤头鲨')
+        assert '锤头鲨炮艇' in find('.pk-team-A').inner_text()
+        pk('kit', 0)
+        for label in ['磁轨炮', 'Railgun', '毁灭伤害', 'DEVASTATING WOUNDS']:
+            assert label in find('#dialog').inner_text()
+        hit(find('[data-kit-action=accept]'))
+        tidy()
+        pk('pick', 0)
+        find('.pk-search input').fill('Allarus')
+        hit(find('.pk-widen'))
+        assert find('.pk-rail [aria-pressed=true]').inner_text() == '全部阵营'
+        hit(find('button.pk-choice').first)
         pk('join', 0)
         assert find('.pk-choice').count() == 2
         hit(find('.pk-choice').filter(has_text='图拉真'))
@@ -136,6 +147,14 @@ def exercise(browser, width):
         board('layout0')
         assert find('[data-plate]').count() == 16 and find('[data-marker]').count() == 6
         assert '21 页' in find('.bg-map-title').inner_text()
+        assert find('[data-map=view-map]').is_visible()
+        assert find('[data-grid="1"]').count() == 1
+        assert find('[data-dim]').count() >= 14
+        assert '每格 1″' in find('.bg-caption').inner_text()
+        board('view-terrain')
+        assert not find('[data-dim]').count()
+        board('view-measure')
+        tidy()
         hit(find('[data-plate="0"] .board-plate').first)
         assert '1 / 16' in find('.map-dimension').inner_text()
         board('nextPlate')
@@ -143,6 +162,7 @@ def exercise(browser, width):
         board('turn')
         assert '2 / 16' in find('.map-dimension:visible').inner_text()
         board('shrink')
+        find('.bg-grid > .bg-board').wait_for()
         tidy()
         act('compare')
         act('launch')

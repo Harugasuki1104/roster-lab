@@ -1,6 +1,6 @@
 # 军表工坊 · Roster Lab
 
-[下载 v0.2.2 / Download v0.2.2](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.2) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
+[下载 v0.2.3 / Download v0.2.3](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.3) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
 
 军表工坊是一款以本地存储为主的桌面战棋工具。你可以建两份军表，在一张表里比较每对单位的预期伤害、击杀模型数和满血灭队概率。界面为简体中文。HTML 和安卓应用共用同一套编辑器和概率算法，建表和计算可以离线完成，无需账号或大模型。
 
@@ -8,11 +8,15 @@
 
 | 文件 | 如何使用 |
 | --- | --- |
-| [RosterLab-v0.2.2.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.2/RosterLab-v0.2.2.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
-| [RosterLab-v0.2.2.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.2/RosterLab-v0.2.2.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
-| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.2/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
+| [RosterLab-v0.2.3.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/RosterLab-v0.2.3.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
+| [RosterLab-v0.2.3.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/RosterLab-v0.2.3.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
+| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
 
-**首次安装即可离线使用。** 两个发布文件均内置由 [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) 转换的常规对战数据和 45 张可量距布局。首次启动无需下载压缩包或手册。软件版本为 v0.2.2，数据规则日期为 2026-12-09。
+**首次安装即可离线使用。** 两个发布文件均内置由 [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) 转换的常规对战数据和 45 张可量距布局。首次启动无需下载压缩包或手册。软件版本为 v0.2.3，数据规则日期为 2026-12-09。
+
+### 中文名与英文原名
+
+在「资料库」「添加单位」和「单位 PK」中，可以输入中文或英文，例如“锤头鲨”或 `Hammerhead`。配装和数据卡保留英文名，方便对照档位。内置 1.6.3 的 1,015 张卡和 4,857 个武器档位已检查中文显示和配装匹配，译名属于玩家用语，个别专有名词采用意译或音译。部分能力、团策及新数据未收录的词仍显示原文。更新显示词表不改写原始军表。
 
 ### 单位 PK
 
@@ -37,8 +41,8 @@
 
 - 内置数据源为 [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/)，源文件约 2.39 MB，含 30 份阵营价目、36 个阵营与战团选项、1,015 张有分值的常规单位卡、4,857 个武器档位。后续数量随数据源变化。未收录传奇与仅限巡逻队的卡，保留英文名和部分中文别名。详见[数据与校验记录](PACKS.md)。
 - 无法直连时，可在「数据包 → 数据范围与离线导入」下载原始压缩包，再点「选择已下载的压缩包」。无需解压。已固定摘要的 1.6.2 和 1.6.3 可离线验证，旧版无法覆盖新版，更新版要先在本机取得 PyPI 校验记录。
-- 「更新数据」访问 PyPI 版本索引和文件服务，「检查更新」访问 GitHub 的公开版本接口。只在用户点击时请求，服务器可见常规网络信息。应用不发送军表、备份或设备标识。安卓只申请联网权限，仍提供[无联网权限的 v0](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0)。
-- **[Powered by 40kdc-data](https://40kdc.alpacasoft.dev/)** · © 2026 Alpaca Software 与 40kdc 社区贡献者。社区整理内容采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，构建和本机更新时会筛选数值、转换配装和地图、应用已核对的修正并补充部分中文别名。原作和商标权利保留，详见[声明](NOTICE.md)。
+- 「更新数据」访问 PyPI 版本索引和文件服务，「检查更新」访问 GitHub 的公开版本接口，首次点「高清原图」访问 Warhammer Community 文件服务。只在用户点击时请求，服务器可见常规网络信息。应用不发送军表、备份或设备标识。安卓只申请联网权限，仍提供[无联网权限的 v0](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0)。
+- **[Powered by 40kdc-data](https://40kdc.alpacasoft.dev/)** · © 2026 Alpaca Software 与 40kdc 社区贡献者。社区整理内容采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，构建和本机更新时会筛选数值、转换配装和地图、应用已核对的修正并补充中文别名。原作和商标权利保留，详见[声明](NOTICE.md)。
 
 ### 生成矩阵
 
@@ -53,9 +57,10 @@
 
 选好两份军表后打开「任务地图」，或直接选择双方的任务颜色。可以在 15 种配对、每组 A / B / C 三张布局间切换。按主办方指定选图，未指定时可协商随机。攻守方与所选任务的颜色独立。
 
-- 「完整地形」默认展示部署区、目标点、底板、建筑轮廓、合并与分开标记。点击底板或选择「摆放尺寸」查看两角距桌边的距离。旋转后按当前方向量取，细格为 2 英寸。「看大图」支持调整方向、缩放和切换布局。
+- **高清原图**　首次点地图上方的按钮，从 Warhammer Community 读取英文手册（约 19.5 MB）。验证通过后直接显示当前布局。有本机缓存时，再次进入会默认打开原图，断网也能切图。点「看大图」可旋转、放大和拖动，点「整页」或「图例」可查说明。
+- **摆放尺寸**　不下载手册也能看全套布局。细格 1″，粗格 4″，默认在半场显示距桌边的尺寸，另一半旋转 180° 摆放。第 36 页的两块中央底板有偏移，分别标注。点底板可看两个角的距离，再点返回半场。只有「地形编号」视图用字母指示内置图的组件。
 - 原创图表采用社区坐标和标称尺寸。建筑与标记为示意。现场请按赛事规定及 [2026 年 12 月 9 日英文版 Event Companion](https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=7) 第 9 至 53 页核对。当前地图库独立于单位价目更新。
-- 可选导入同版英文原件对照。手册只保存在本机，备份与随身版不含 PDF。
+- 若浏览器无法直读，可下载同版 PDF 并用「选择本机 PDF」打开，桌面端也可以直接拖到地图上。手册只保存在本机，可随时移除。备份和随身版不含 PDF。
 
 ## 本地数据与备份
 
@@ -93,11 +98,11 @@ python build.py
 
 ## English
 
-**Roster Lab** is a local-first tabletop roster editor and combat probability calculator. The single-file HTML and the Android app use the same editor and calculation engine. The interface is in Simplified Chinese. You can build rosters and compare units offline without a login or AI service.
+**Roster Lab** is a local-first tabletop roster editor and combat probability calculator. The single-file HTML and the Android app use the same editor and calculation engine. The interface is in Simplified Chinese. Search for units by Chinese or English names. The built-in data shows Chinese captions alongside the original English names for units, weapons and firing modes. These labels are unofficial. Some abilities, detachments and future entries retain their original names. You can build rosters and compare units offline without a login or AI service.
 
 ### Get started
 
-1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.2). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
+1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.3). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
 2. Both release assets start offline with a compiled [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) snapshot and all 45 board layouts. An existing data choice is preserved. Use **使用内置 1.6.3** to switch from 1.6.2 without downloading anything.
 
 3. In **军表库**, assign two rosters to **A** and **B**. Open **攻防矩阵** and select **生成攻防矩阵**.
@@ -119,12 +124,14 @@ Select a bar or threshold to inspect exact, upper-tail and lower-tail probabilit
 
 - **更新数据** checks PyPI on demand. Compatible changes to prices, profiles and supported equipment do not require a new HTML file or APK. If the same version is installed, the app skips the archive. A package update may fix community data without changing the rules date. Community releases may lag behind official FAQs.
 - **数据包 → 回退上一版** switches to the previous locally stored dataset. **恢复较新版** brings the newer one back. Both use the same roster library and recalculate points while preserving manual overrides. Check any newly flagged loadouts.
-- **检查更新** checks the [latest GitHub release](https://github.com/Harugasuki1104/roster-lab/releases/latest) for an application update. A new edition, incompatible schema, new rule mechanic or map handbook may require new software. Android users can install over v0.2.0 or v0.2.1. Export a roster backup before changing the HTML filename or location.
-- No background requests, account or telemetry. A user action retrieves release metadata from PyPI or GitHub. Archives are fetched only from PyPI's file host, verified against their published SHA-256 digest and decoded locally. No downloaded code runs. Offline import accepts the baseline archive or an archive whose metadata was previously obtained. The APK requests only INTERNET. The [original v0 build](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0) retains its offline-only permissions.
+- **检查更新** checks the [latest GitHub release](https://github.com/Harugasuki1104/roster-lab/releases/latest) for an application update. A new edition, incompatible schema, new rule mechanic or map handbook may require new software. Android users can install over earlier official builds including v0.2.2. Export a roster backup before changing the HTML filename or location.
+- No background requests, account or telemetry. User actions retrieve release metadata from PyPI or GitHub, or the optional Event Companion from Warhammer Community. Archives are fetched only from PyPI's file host, verified against their published SHA-256 digest and decoded locally. No downloaded code runs. Offline import accepts the baseline archive or an archive whose metadata was previously obtained. The APK requests only INTERNET. The [original v0 build](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0) retains its offline-only permissions.
 
 ### Mission maps
 
-**任务地图** supports manual colour selection and roster pairings. Each of 15 pairs has three layouts with objectives, deployment, footprints, structures and area grouping. Select a footprint to get measurements to two corners. Rotate, zoom or open **看大图**. The original diagrams use community coordinates and nominal sizes. Check event-specific decisions against [Event Companion pp. 9–53](https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=7). The original PDF is optional, local and excluded from releases and backups.
+**任务地图** supports manual colour selection and roster pairings. Each of 15 pairs has three layouts with objectives, deployment, footprints, structures and area grouping. The built-in **摆放尺寸** view has one-inch grid lines, heavier lines every four inches and measurements for one half of the board. Both offset central footprints on page 36 are measured independently. Tap a footprint to show two corners. Rotate, zoom or open **看大图**. The original diagrams use community coordinates and nominal sizes. Check event-specific decisions against [Event Companion pp. 9–53](https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=7).
+
+Tap **高清原图** to fetch the English handbook (about 19.5 MB) directly from Warhammer Community. The app checks the file and shows the selected layout at high resolution. The next visit defaults to this view if the local copy is available. If the browser blocks a download, open the same PDF using **选择本机 PDF**, or drag the file onto the map on desktop. The handbook is optional, stays on the device and is excluded from releases, portable exports and backups.
 
 ### Data, privacy and limits
 
