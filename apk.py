@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZIP_STORED
 ROOT = Path(__file__).resolve().parent
 ANDROID = ROOT / "android"
 DIST = ROOT / "dist"
-PAGE = DIST / "RosterLab-v0.2.1.html"
+PAGE = DIST / "RosterLab-v0.2.2.html"
 PACKAGE = "cn.rosterlab.community"
 SUFFIX = ".exe" if os.name == "nt" else ""
 
@@ -119,7 +119,7 @@ def main():
         raise ValueError("版本无效")
     xml = re.sub('android:versionName="[^"]+"', f'android:versionName="{version}"', xml)
     xml = re.sub('android:versionCode="[^"]+"', f'android:versionCode="{code}"', xml)
-    output = (args.output or DIST / "RosterLab-v0.2.1.apk").resolve()
+    output = (args.output or DIST / "RosterLab-v0.2.2.apk").resolve()
     if output.suffix.lower() != ".apk":
         raise ValueError("请指定 .apk 文件")
     subprocess.run([sys.executable, "build.py"], cwd=ROOT, check=True)

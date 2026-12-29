@@ -198,7 +198,7 @@ def run(browser, width, sample):
 
 
 if __name__ == "__main__":
-    subprocess.run([sys.executable, "build.py"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "build.py"], cwd=ROOT, check=True, env={**os.environ, "ROSTERLAB_EMBED": ""})
     fixture = make_test_release() if ARCHIVE else None
     with sync_playwright() as driver:
         chrome = driver.chromium.launch(headless=True, executable_path=os.getenv("CHROME_PATH"))

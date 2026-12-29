@@ -8,7 +8,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / 'dist/RosterLab-v0.2.1.html'
+PAGE = ROOT / 'dist/RosterLab-v0.2.2.html'
 
 
 def exercise(browser, width, folder):
@@ -101,7 +101,7 @@ def exercise(browser, width, folder):
 
 
 if __name__ == '__main__':
-    subprocess.run([sys.executable, 'build.py'], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, 'build.py'], cwd=ROOT, check=True, env={**os.environ, "ROSTERLAB_EMBED": ""})
     with sync_playwright() as p, tempfile.TemporaryDirectory() as temp:
         browser = p.chromium.launch(headless=True, executable_path=os.getenv('CHROME_PATH'))
         for width in [1366, 390, 320]:

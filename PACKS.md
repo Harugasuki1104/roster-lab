@@ -2,8 +2,8 @@
 
 ## 获取和更新实战数据
 
-- **第一次**　首页点「一键获取真实数据」，本机读取 [PyPI 公开版本索引](https://pypi.org/pypi/wh40kdc/json)，下载、核验并转换数据。需要可写入的浏览器存储。演练库和手动导入的军表库保持独立。
-- **更新**　在实战库首页或「数据包」里点「更新数据」。同一版本只核对索引。发现更高且兼容的版本时，自动切换并按新价目重算。同一版应用可以经历多次 FAQ。
+- **首次安装**　v0.2.2 正式版内置经过筛选、转换和压缩的 1.6.3 数据及 45 张离线布局。已有选择保持不变。使用 1.6.2 的用户可在「数据包」点击「使用内置 1.6.3」。演练库和手动导入的军表库保持独立。无可写存储时可临时使用内置数据，请及时导出军表。
+- **更新**　在实战库首页或「数据包」里点「更新数据」。同一版本只核对 [PyPI 索引](https://pypi.org/pypi/wh40kdc/json)。发现更高且兼容的版本时，自动切换并按新价目重算。同一版应用可以经历多次 FAQ。
 - **离线使用**　实战库存储在设备上。未联网时可在「数据包」选择「回退上一版」或「恢复较新版」。两版共用玩家最新的军表编辑。若需找回某次编辑，请用「备份与恢复」。
 - **直接下载失败**　如果版本索引读取成功，可按错误页的链接在浏览器中下载原始压缩包，然后点「选择已下载的压缩包」。也可在离线设备导入[基础版原文件](https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz)。本机未知的新包需要先读取 PyPI 校验信息。无需解压。
 - **应用升级**　顶栏「检查更新」只查询原仓库的[最新正式版](https://github.com/Harugasuki1104/roster-lab/releases/latest)，不下载或执行远端应用代码。
@@ -11,23 +11,27 @@
 ### 本地更新如何判定
 
 1. [版本筛选](app/source-index.mjs)只读取 `wh40kdc` 的当前公开发行记录。接受不低于基础版的 `1.x.y` 三段稳定版本，跳过安装同版本，拒绝撤回版本、同版本摘要冲突、网络降级和不兼容主版本。若最新版本不兼容，保留当前库并提示检查应用更新。
-2. [文件校验](app/online-source.mjs)只从 `files.pythonhosted.org` 的指定项目路径读取源码包。校验地址、长度和 PyPI 发布记录中的 SHA-256，按精确路径提取唯一所需文件 `src/wh40kdc/_bundle.json`，不安装、导入或运行包内代码。索引最多 1 MiB，压缩包最多 8 MiB，内层 JSON 最多 24 MiB。基础版还内置 JSON 校验值。新版在首次核验整包后计算并记录内部摘要。
+2. [文件校验](app/online-source.mjs)只从 `files.pythonhosted.org` 的指定项目路径读取源码包。校验地址、长度和 PyPI 发布记录中的 SHA-256，按精确路径提取唯一所需文件 `src/wh40kdc/_bundle.json`，不安装、导入或运行包内代码。索引最多 1 MiB，压缩包最多 8 MiB，内层 JSON 最多 24 MiB。1.6.2 和 1.6.3 还内置 JSON 校验值。新版在首次核验整包后计算并记录内部摘要。
 3. 规则日期取自 11 版当前有价单位引用的版本。数据包发布时间和规则日期分开处理。核对结构、卡片数量、编制和示例军表，并试算用户军表的副本。只对与核对记录相符的原始字段和替代字段应用[特定修正](app/source-review.mjs)。新数据结构异常或单位数突然减少超过 5% 时暂停替换，保留旧版本。
 4. [本地存储](app/pack-store.mjs)通过单次 IndexedDB 事务切换选择和当前、上一版缓存。更新中断、摘要不符、空间不足或其他窗口先行切换时，不改当前实战库。自动更新不会降低包版本或规则日期，只有用户主动选择回退才能切换到旧数据。
 5. [安卓网络层](android/Downloads.java)只提供固定的 GitHub 与 PyPI 版本查询、基础文件和最近一次 PyPI 索引指向的下载。WebView 的一般网络加载仍然关闭。两端都不会在启动、离线编辑或计算时自动联网。
 
-### 已核对的基础版
+### 内置版和兼容范围
 
-| v0.2.1 内置校验记录 | 内容 |
+[数据范围与字段检查](app/source-scope.mjs)先筛选当期有价单位，再读取配装。1.6.3 的传奇工事 Mekboy Workshop 缺少武器列表，不再影响其他单位。对于范围内条目，只有独立装备信息也确认无武器时才允许缺省列表。缺失关键战斗数据会暂停切换并提示核查对象。更新单位库不会覆盖随程序发布的地图。
+
+上一版 1.6.2 仍可用作离线基础版，两个版本的规则日期均为 2026-12-09。压缩包版本顺序与规则日期分别核对。
+
+| v0.2.2 内置版来源 | 内容 |
 | --- | --- |
-| 数据源 | [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · [wh40kdc 1.6.2](https://pypi.org/project/wh40kdc/1.6.2/) |
+| 数据源 | [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) |
 | 对应版本 | 11 版，2026-12-09，MFM 1008。此表仅记录初始核对结果。当前版本可在「数据包」查看。 |
-| 文件 | `wh40kdc-1.6.2.tar.gz`，2,358,249 字节 |
-| SHA-256 | `4f396137cc088c670ec78bdd405a2e1a04df012db885557b2832d00f9bd90dd8` |
+| 文件 | `wh40kdc-1.6.3.tar.gz`，2,388,999 字节 |
+| SHA-256 | `57187e491d570d678758a2b5b56bf7d2c0fd63660f7a165c2f68a6b59346174a` |
 | 处理 | 只读取经过校验的 `_bundle.json`，不安装 Python 包，不运行下载内容。保存转换后的数据，不保存原压缩包。 |
 | 覆盖 | 30 份价目表、36 个可选阵营及战团、1,015 张有价单位卡、4,857 行武器档。不同单位的同名档按各卡分别计数。 |
 
-### 基础版的交叉核对
+### 实战库的交叉核对
 
 - [转换器](app/source-convert.mjs)以阵营和单位标识关联武器、编制、领导、辅助、团策与强化。常规星际战士继承本阵价目，帝国特勤单列联军分数。排除巡逻队专用和无分值条目。中文别名以兼容常用军表为主。可按英文原名搜索其他单位。
 - [换装适配](app/source-kit.mjs)将装备槽转换成模型级选项，区分武器档、成组武器、全队统一换装和人数限额。武器名称匹配后仍要检查数量和携带者，原文缺装时不会自动补武器。
@@ -35,7 +39,7 @@
 - Wolf Guard Headtakers 的来源仍标为预发布，同人数带不带猎狼的价格不全。请核对原卡并手动指定。分裂或复活后新增模型、特殊阵营组合、少数单位的条件装备、强化和技能可能需要人工处理。请看军表提示和矩阵的「计算范围」。赛事判定以对应规则和主办方为准。
 - 实战、演练、手动导入各自保留军表。下载后可从「数据包」切换。下载异常、校验摘要不符、浏览器存储不足或另一窗口已切换时，当前选择和缓存保持不变。备份 JSON 不含数据库。换机时先恢复匹配的数据源再导入军表。
 
-**何时需要更新程序**　普通分数、单位、武器和已支持的装备规则由社区包更新。全新机制、数据格式或主版本变化、译名补充和地图手册需要单独核对。只有相关程序逻辑或内置资源改变时才需发布新版 HTML 和 APK。维护者可将 `ROSTERLAB_ARCHIVE` 指向基础版，运行 `node --test` 和 `python update_browser_test.py`。仅在重新核对后调整 `source-review.mjs` 中的修正指纹。请勿提交上游压缩包、JSON、玩家军表或随身版。
+**何时需要更新程序**　普通分数、单位、武器和已支持的装备规则由社区包更新。全新机制、数据格式或主版本变化、译名补充和地图手册需要单独核对。只有相关程序逻辑或内置资源改变时才需发布新版 HTML 和 APK。维护者可将 `ROSTERLAB_ARCHIVE` 指向 1.6.2、`ROSTERLAB_EMBED` 指向 1.6.3 的原始压缩包，运行 `node --test` 和 `python update_browser_test.py`。仅在重新核对后调整 `source-review.mjs` 中的修正指纹。请勿提交上游压缩包、JSON、玩家军表或随身版。
 
 ## 手动制作数据包
 
@@ -98,7 +102,7 @@
 
 ## English workflow
 
-The HTML and APK update their 11th-edition data separately from the software. Choose **一键获取真实数据** once, then **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. The baseline has an additional pinned inner digest. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
+The HTML and APK update their 11th-edition data separately from the software. Release v0.2.2 includes a compressed offline 1.6.3 snapshot and 45 board layouts. Existing data choices are preserved. From 1.6.2 choose **使用内置 1.6.3** for an offline upgrade. The converter filters out-of-scope records before checking equipment and rejects missing essential stats. Choose **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. Both 1.6.2 and 1.6.3 have pinned inner digests. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
 
 A single transaction commits the new cache and selection. **数据包 → 回退上一版** switches to the previous data offline. **恢复较新版** reverses that choice without deleting newer roster edits. **选择已下载的压缩包** uses the baseline or previously obtained package metadata. **检查更新** checks GitHub for application releases. Significant format or engine changes may still require an app release.
 

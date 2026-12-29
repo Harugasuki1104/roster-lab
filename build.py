@@ -1,5 +1,5 @@
 """Build a self-contained app, including a separate exportable matrix document."""
-import base64, gzip, hashlib, json, re, sys
+import base64, gzip, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 APP=ROOT/'app'
@@ -17,6 +17,14 @@ def pdf_modules():
             raise ValueError('Unexpected PDF.js asset '+name)
         result.append(base64.b64encode(gzip.compress(data,compresslevel=9,mtime=0)).decode('ascii'))
     return result
+
+def bundled_data():
+    """Optional local input. A plain source build stays offline and demo-only."""
+    archive=os.environ.get('ROSTERLAB_EMBED')
+    if not archive:return None
+    if archive!='--fetch':archive=str(Path(archive).resolve(strict=True))
+    raw=subprocess.check_output(['node',str(ROOT/'snapshot.mjs'),archive],cwd=ROOT)
+    return json.loads(raw)
 
 def build():
     modules={}
@@ -39,7 +47,7 @@ def build():
     starter=json.loads(read(ROOT/'demo.json'))
     if starter.get('id')!='starter' or starter.get('format')!='rosterlab:kit:1':
         raise ValueError('Wrong demo pack. Local snapshots must never be bundled.')
-    data={'starter':starter}
+    data={'starter':starter,'snapshot':bundled_data()}
     seed={'samples':[]}
     ma=APP
     templates={n:read(ma/('matrix-'+n+'.js')) for n in ('engine','standard','rules')}
@@ -49,14 +57,17 @@ def build():
     data['template']=re.sub(r'@@(\w+)@@',lambda m:templates.get(m[1],m[0]),read(ma/'matrix-page.html'))
     # The screen uses a script-free iframe. Only the trusted engine bundled here
     # binds its controls. The separately downloadable matrix still runs on its own.
-    mount="function(army,window,document){\n"+'\n'.join(templates[k] for k in ('standard','rules','engine','ui'))+"\n}"
+    kernel='\n'.join(templates[k] for k in ('standard','rules','engine'))
+    # Unit PK uses the same compiled kernel as the iframe and standalone export.
+    api='if(duel)return {units,defaults,hooks,calculate,basicWeapon,bound,dice,convolve,binomial,defense,pool,rolling,availableFire};'
+    mount="function(army,window,document,duel){\n"+kernel+'\n'+api+'\n'+templates['ui']+"\n}"
     data['pdfKit']=pdf_modules()
     license_text='PDF.js 6.5.438 | Copyright 2024 Mozilla Foundation | https://github.com/mozilla/pdf.js\n'+read(APP/'PDFJS-LICENSE.txt')
-    shell=read(APP/'index.html').replace('/*THIRD_PARTY*/',license_text).replace('/*STYLE*/',read(APP/'app.css')+'\n'+read(APP/'phone.css')+'\n'+read(APP/'boards.css')+'\n'+read(APP/'packs.css'))
+    shell=read(APP/'index.html').replace('/*THIRD_PARTY*/',license_text).replace('/*STYLE*/',read(APP/'app.css')+'\n'+read(APP/'phone.css')+'\n'+read(APP/'boards.css')+'\n'+read(APP/'packs.css')+'\n'+read(APP/'duel.css'))
     script=notice+'"use strict";\n'+'\n'.join(x[1] for x in modules.values())+'\n'+entry+'.start('+compact(data)+',JSON.parse(document.getElementById("seed").textContent),'+compact(shell)+','+mount+');'
     html=shell.replace('/*SCRIPT*/',re.sub(r'(?i)</script',r'<\\/script',script)).replace('/*SEED*/',compact(seed),1)
     dist=ROOT/'dist';dist.mkdir(exist_ok=True)
-    file=dist/'RosterLab-v0.2.1.html'
+    file=dist/'RosterLab-v0.2.2.html'
     file.write_text(html,encoding='utf-8',newline='\n')
     print(file,round(file.stat().st_size/1048576,2),'MiB')
 if __name__=='__main__':build()

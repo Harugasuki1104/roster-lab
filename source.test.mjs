@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {downloadSource,decodeSource,release} from './app/online-source.mjs';
+import {bundledSource} from './app/source-index.mjs';
+import {planReview} from './app/source-review.mjs';
+import {unpackSource,downloadSource,decodeSource,release} from './app/online-source.mjs';
 import {convertSource} from './app/source-convert.mjs';
 import {parsePack} from './app/pack-schema.mjs';
 import {makeSamples} from './app/packs.mjs';
@@ -54,11 +56,37 @@ test('reject bad status, wrong length, truncated data and excess input',async()=
  await assert.rejects(decodeSource(new Uint8Array(128)),/原版/);
  await assert.rejects(downloadSource(undefined,undefined,()=>Promise.reject(Error('no network'))),/PyPI/)
 });
-const file=process.env.ROSTERLAB_ARCHIVE;
-test('pinned package, structured conversion, roster editor and matrix',{skip:!file&&'Set ROSTERLAB_ARCHIVE for the upstream integration test'},async t=>{
+for(const [variable,info] of [['ROSTERLAB_ARCHIVE',release],['ROSTERLAB_EMBED',bundledSource]]){
+const file=process.env[variable];
+test(info.version+' pinned package, structured conversion, roster editor and matrix',{skip:(!file||file==='--fetch')&&'Set '+variable+' to a local archive'},async t=>{
  const bytes=new Uint8Array(readFileSync(file));
- const src=await decodeSource(bytes);
- const pack=parsePack(convertSource(src)),db=catalog(pack);
+ const {bundle:src}=await unpackSource(bytes,info);
+ const review=await planReview(src,info);
+ const pack=parsePack(convertSource(src,info,review)),db=catalog(pack);
+ await t.test('unarmed omitted records do not invalidate the catalog, missing live weapons do',()=>{
+  const skipped={id:'test-skipped',faction_id:'orks',is_legend:true};
+  const appended={...src,units:[...src.units,skipped]};
+  assert.equal(convertSource(appended,info,review).cards.length,pack.cards.length);
+  const live=src.units.find(u=>u.id==='allarus-custodians');
+  const altered=weapons=>({...src,units:src.units.map(u=>u===live?{...u,weapon_ids:weapons}:u)});
+  assert.throws(()=>convertSource(altered(undefined),info,review),/缺少武器列表/);
+  assert.throws(()=>convertSource(altered(['not-a-weapon']),info,review),/找不到武器/);
+  const original=src.units.find(v=>v.id==='spore-mines');
+  const next={...src,units:src.units.map(u=>u===original?{...u,weapon_ids:undefined,ability_ids:null}:u),
+   weapons:[...src.weapons,{id:'gear-unused',faction_id:'orks'}],
+   unit_compositions:src.unit_compositions.map(c=>c.unit_id==='spore-mines'?{...c,loadout:{...c.loadout,uniform:null,templates:undefined}}:c)};
+  assert.equal(parsePack(convertSource(next,info,review)).cards.length,pack.cards.length);
+  const weapon=live.weapon_ids[0];
+  const invalid={...src,weapons:src.weapons.map(w=>w.id===weapon?{...w,profiles:w.profiles.map(p=>({...p,stats:{...p.stats,D:undefined}}))}:w)};
+  assert.throws(()=>convertSource(invalid,info,review),e=>e.message.includes(weapon)&&e.message.includes('/ D'));
+  const noProfile={...src,units:src.units.map(u=>u===live?{...u,profiles:[]}:u)};
+  assert.throws(()=>convertSource(noProfile,info,review),/allarus-custodians.*profiles/);
+  if(info===bundledSource){
+   assert.equal(review.size,36);
+   assert.equal(src.units.find(u=>u.id==='mekboy-workshop').weapon_ids,undefined);
+   assert.equal(pack.cards.reduce((n,c)=>n+c.weapons.length,0),4857)
+  }
+ });
  installRules(pack);
  const card=(id,fid='space-marines')=>db.byId.get(fid+':'+fid+'/'+id);
  const member=(...args)=>createMember(db,card(...args));
@@ -151,3 +179,4 @@ test('pinned package, structured conversion, roster editor and matrix',{skip:!fi
   t.diagnostic(sizes+' compositions, '+edits+' edits')
  })
 });
+}
