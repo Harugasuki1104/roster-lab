@@ -75,7 +75,7 @@ export async function commitSelection(context,mode,raw,signal,info,summary=''){
   await access((rec,os,tx)=>{
    matches(rec,context);
    if(signal?.aborted)throw new DOMException('操作已取消','AbortError');
-   const install=['online','archive','baseline','rollback'].includes(mode);
+   const install=['online','archive','baseline','bundled','rollback'].includes(mode);
    if(install){
     let old;
     try{old=selectionInfo(rec)}catch{

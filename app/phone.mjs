@@ -6,6 +6,7 @@ const paths={
  add:'M12 5v14M5 12h14',swap:'M3 7h17l-4-4m5 14H4l4 4',
  list:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',
  grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
+ duel:'M3 3l4 1 13 13-3 3L4 7 3 3Zm18 0-4 1-4 4m-5 5-5 5m2-5 5 5m4-1 5-5M16 8l4-4',
  map:'M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16',
  book:'M12 6c-3-2-7-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1Zm0 0v14',
  backup:'M3 14v6h18v-6m-9 2V3M7 8l5-5 5 5',
@@ -76,7 +77,7 @@ export function phoneNavigation(st,restore){
  }
  layout();
  media.addEventListener('change',layout);
- for(const [key,icon]of Object.entries({home:'list',compare:'grid',maps:'map',db:'book'})){
+ for(const [key,icon]of Object.entries({home:'list',compare:'grid',duel:'duel',maps:'map',db:'book'})){
   document.querySelector('nav [data-a='+key+']')?.insertAdjacentHTML('afterbegin',glyph(icon))
  }
  document.querySelector('.top .dark')?.insertAdjacentHTML('afterbegin',glyph('backup'));

@@ -26,14 +26,15 @@ function dice(expr,n=1,plus=0,rr=false){
  for(let j=0;j<(+count||1)*n;j++)out=convolve(out,row);
  return out
 }
-function rolling(min,crit,ones,full,flag,mask,cmd){
- const key=[min,crit,+!!ones,+!!full,flag,mask,cmd].join('/');
+function rolling(min,crit,ones,full,flag,mask,cmd,faces=0){
+ const key=[min,crit,+!!ones,+!!full,flag,mask,cmd,faces].join('/');
  if(coeffs.has(key))return coeffs.get(key);
  const a=[];const val=i=>i>=crit?2:i>=min?1:0;
  const add=(v,m,w)=>{const k=v*8+m;a[k]=(a[k]||0)+w};
  for(let i=1;i<=6;i++){
-  const v=val(i),free=full||(ones&&i===1),spend=free?0:(mask&flag)||(cmd===flag?(mask&4):0);
-  if(!v&&(free||spend))for(let j=1;j<=6;j++)add(val(j),spend?mask^spend:mask,1/36);
+  const v=val(i),chosen=faces===i||faces===7&&v!==2;
+  const free=chosen||!v&&(full||ones&&i===1),spend=free||v?0:(mask&flag)||(cmd===flag?(mask&4):0);
+  if(free||spend)for(let j=1;j<=6;j++)add(val(j),spend?mask^spend:mask,1/36);
   else add(v,mask,1/6)
  }
  const a1=[];a.forEach((q,k)=>a1.push([k>>3,k&7,q]));coeffs.set(key,a1);return a1
@@ -42,12 +43,12 @@ function single(w,m){
  const out=new Map();
  function step(n,mask,normal,mortal,p){
   if(!n){const k=mortal*8192+normal*8+mask;out.set(k,(out.get(k)||0)+p);return}
-  for(const [v,end,q] of rolling(w.wt,w.crit,w.w1,w.tl,2,mask,w.cmd)){
+  for(const [v,end,q] of rolling(w.wt,w.crit,w.w1,w.tl,2,mask,w.cmd,w.wFaces)){
    const dev=v===2&&w.dev;
    step(n-1,end,normal+ +(!!v&&!dev),mortal+ +!!dev,p*q)
   }
  }
- for(const [v,end,p] of w.ht?rolling(w.ht,w.snap?7:w.critHit||6,w.h1,w.hfull,1,m,w.cmd):[[1,m,1]]){
+ for(const [v,end,p] of w.ht?rolling(w.ht,w.snap?7:w.critHit||6,w.h1,w.hfull,1,m,w.cmd,w.hFaces):[[1,m,1]]){
   const l=+(v===2&&!!w.lethal),n=+(v>0)+(v===2?w.sust:0)-l;
   if(v===2&&w.sustDice)for(const [extra,q] of dice(w.sustDice))step(n+extra,end,l,0,p*q);
   else step(n,end,l,0,p)
@@ -56,7 +57,7 @@ function single(w,m){
 }
 // Joint distribution of ordinary wounds, devastating hits, and unspent unit rerolls.
 function pool(w,mask){
- const k=JSON.stringify([w.a,w.ht,w.wt,w.crit,!!w.h1,!!w.w1,!!w.tl,!!w.dev,w.sust,w.sustDice,!!w.lethal,!!w.snap,w.cmd,w.critHit,w.hfull,mask]);
+ const k=JSON.stringify([w.a,w.ht,w.wt,w.crit,!!w.h1,!!w.w1,!!w.tl,!!w.dev,w.sust,w.sustDice,!!w.lethal,!!w.snap,w.cmd,w.critHit,w.hfull,mask,w.hFaces,w.wFaces]);
  if(poolsCache.has(k))return poolsCache.get(k);
  const one=[0,1,2,3,4,5,6,7].map(m=>single(w,m)),counts=new Map(w.a),max=w.a.at(-1)[0];
  let v=new Map([[mask,1]]);const out=new Map();if(counts.has(0))out.set(mask,counts.get(0));if(max*(1+w.sust+(w.sustDice?dice(w.sustDice).at(-1)[0]:0))>1023)throw Error("超出单武器池上限");
@@ -99,14 +100,15 @@ function defense(t,o,precise,phase){
 function vec(n){return new Float64Array(n)}
 function add(a,b,w=1){for(let i=0;i<a.length;i++)a[i]+=b[i]*w;return a}
 function stats(arr,D,t,detail=false){
- let dmg=0,kills=0,guard=0,leader=0,mass=0;const hit=detail?vec(t.hp+1):null;
- for(const s of D.states){let p=arr[s.i];mass+=p;dmg+=s.loss*p;kills+=s.dead*p;if(s.guard)guard+=p;if(s.leader)leader+=p;if(hit)hit[s.loss]+=p}
- return {dmg,kills,wipe:arr[D.full],leader,guard,hit,mass}
+ let dmg=0,kills=0,guard=0,leader=0,mass=0;const hit=detail?vec(t.hp+1):null,dead=detail?vec(t.count+1):null;
+ for(const s of D.states){let p=arr[s.i];mass+=p;dmg+=s.loss*p;kills+=s.dead*p;if(s.guard)guard+=p;if(s.leader)leader+=p;if(hit){hit[s.loss]+=p;dead[s.dead]+=p}}
+ return {dmg,kills,wipe:arr[D.full],leader,guard,hit,dead,mass}
 }
 function transition(D,w,mode,failMax=7){
  // A normal damage packet is capped at the remaining wounds of one model.
  const mw=mode==='dev'||mode==='mw';
- const rolls=mode==='mw'?[[1,1]]:dice(w.d,1,w.bonus,w.damageReroll);
+ let rolls=mode==='mw'?[[1,1]]:dice(w.d,1,w.bonus,w.damageReroll);
+ if(mode!=='mw'&&w.addDice)rolls=convolve(rolls,dice(w.addDice));
  // Only an actual damage roll below its mean consumes the shared reroll.
  // Split at the raw roll, before damage reduction, FNP or model truncation.
  const threshold=w.damageOnce?(rolls[0][0]+rolls.at(-1)[0])/2:0;
@@ -253,6 +255,11 @@ function multiple(enter,D,w){
 
 
 const defaults={dir:'A',metric:'avg',phase:'fight',dist:9,charge:true,plasma:true,atkCP:false,defCP:false,cpChoice:'wound',...army.defaults};
+function availableFire(a,t,w,o,phase){
+ const melee=phase==='fight';
+ return w.n>0&&(w.r===0)===melee&&(melee||(w.mapShot||w.r>=o.dist)&&(phase!=='snap'||o.dist<=24))&&
+  (!w.overcharge||o.plasma)&&(!w.alternate||!o.plasma)&&(!hooks.select||hooks.select(w,a,t,o,phase))
+}
 function calculate(a,t,o,detail=false){
  const precise=!!(t.bodyguard&&o.precision&&a.weapons.some(w=>w.precision));
  let D=defense(t,o,precise,o.phase==='both'?'shoot':o.phase);
@@ -276,7 +283,7 @@ function calculate(a,t,o,detail=false){
  function attack(melee,snap=false){
   const kind=melee?'近战':snap?'警戒':'射击',dist=o.dist;
   const phase=melee?'fight':snap?'snap':'shoot';
-  const set=a.weapons.filter(w=>(w.r===0)===melee&&(melee||(w.mapShot||w.r>=dist)&&(!snap||dist<=24))&&(!w.overcharge||o.plasma)&&(!w.alternate||!o.plasma)&&(!hooks.select||hooks.select(w,a,t,o,phase)));
+  const set=a.weapons.filter(w=>availableFire(a,t,w,o,phase));
   if(!set.length)return;
   // Keep the damage resource separate from hit/wound/CP mask bits. The
   // expanded state is shared by all weapons firing in this activation only.

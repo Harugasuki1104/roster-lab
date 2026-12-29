@@ -1,5 +1,6 @@
 import {downloadSource,guard,latestSource,unpackSource,digest} from './online-source.mjs';
-import {compareVersions,maxArchive,release} from './source-index.mjs';
+import {readBundlePack,canUseBundle} from './bundled.mjs';
+import {bundledSource,compareVersions,maxArchive,release} from './source-index.mjs';
 import {planReview} from './source-review.mjs';
 import {convertSource} from './source-convert.mjs';
 import {assertCurrent,readOnline,saveOffer} from './pack-store.mjs';
@@ -34,7 +35,7 @@ async function diskSource(file,context,signal){
  const bytes=new Uint8Array(await file.arrayBuffer());
  guard(signal);
  const sha=await digest(bytes);
- const info=[context.installed,context.offered,release].find(i=>i?.sha===sha&&i.bytes===file.size);
+ const info=[context.installed,bundledSource,release,context.offered].find(i=>i?.sha===sha&&i.bytes===file.size);
  if(!info)throw Error('无法核对压缩包的 SHA-256。请先点击更新数据读取新版校验值，或选用已核对的基础版。');
  if(context.installed&&compareVersions(info.version,context.installed.version)<0)
   throw Error('本机数据更新，请用「数据包」里的回退功能。');
@@ -42,6 +43,11 @@ async function diskSource(file,context,signal){
 }
 export async function prepareSource(action,file,context,{signal,report,advance}){
  const current=context.installed;
+ if(action==='bundled'){
+  if(!canUseBundle(context))throw Error('本机已有可用的同版或新版实战数据。');
+  await advance('正在展开内置数据 · '+bundledSource.version,45);
+  return readBundlePack(context.snapshot,signal)
+ }
  if(action==='cached'||action==='rollback'){
   const info=action==='cached'?current:context.previous;
   if(!info)throw Error('找不到所选的离线数据。');

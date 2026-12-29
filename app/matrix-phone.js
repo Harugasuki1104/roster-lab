@@ -126,7 +126,7 @@ function setupPhoneMatrix(){
    $('options').setAttribute('aria-haspopup','dialog')
   }else{
    foldControl(false);
-   for(const d of document.querySelectorAll('dialog.phonePanel[open]'))d.close();
+   for(const d of document.querySelectorAll('dialog.phonePanel[open]:not(#rankPanel)'))d.close();
    right.append($('help'),$('resetAll'));strip.append($('rankBtn'),$('preset'),$('pinBtn'));
    commands.append(cp,$('extra'),$('active'));
    $('gridbox').after($('inspector'));

@@ -122,13 +122,17 @@ export function compileSide(db,r,side){
  }
  return {units,messages:uniq(messages),errors:uniq(errors)}
 }
-export function renderMatch(db,pair,template){
+export function compilePair(db,pair){
  const meta={},army={meta,defaults:{charge:true,plasma:false,ownAura:true,uplink:true}},messages=[],errors=[];
  for(const [i,side] of ['A','B'].entries()){
   const r=pair[i],compiled=compileSide(db,r,side);
   meta[side]={name:clean(r.name),short:side+' · '+clean(r.faction).slice(0,8),points:inspect(db,r).total};
   army[side]=compiled.units;messages.push(...compiled.messages);errors.push(...compiled.errors)
  }
+ return {army,messages,errors}
+}
+export function renderMatch(db,pair,template){
+ const {army,messages,errors}=compilePair(db,pair),{meta}=army;
  const notes='<p>阵营、技能和强化仅结算界面列出的选项及下列被动。数据卡收录范围大于已实现规则范围。未模拟移动、视线、反击、过热自损、复活和整场资源消耗。每格按同一目标、所选射距与武器档结算。</p><p>按护卫、辅助、领导顺序分伤。可处理常用武器关键词、不怕疼、掩体和单次重投。单次武器按可用处理。数据卡上的技能名不代表整套规则均已计入。请展开单元格明细下方的配装和规则说明。</p>'+messages.map(m=>'<p>'+h(m)+'</p>').join('');
  const dict={AA:h(pair[0].name),BB:h(pair[1].name),PA:meta.A.points,PB:meta.B.points,stamp:h(db.packTitle||db.points.version)+' / '+h(db.points.date),notes,sources:'<a target="_blank" rel="noopener noreferrer" href="https://github.com/Harugasuki1104/roster-lab">Roster Lab ↗</a>'+(db.communityData?'　<a target="_blank" rel="noopener noreferrer" href="https://40kdc.alpacasoft.dev/">Powered by 40kdc-data</a> · © 2026 Alpaca Software 与 40kdc 社区贡献者 · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 本机筛选、转换、修正，原作权利保留。':''),army:JSON.stringify(army).replace(/</g,'\\u003c')};
  return {army,messages,errors,html:errors.length?'':template.replace(/@@(\w+)@@/g,(_,k)=>dict[k]??'')}

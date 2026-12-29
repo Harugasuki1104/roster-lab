@@ -1,5 +1,36 @@
 /* The exported file and sandboxed preview share the same phone UI. */
-#rankBtn,.compactText,.axisTarget,#phoneState{display:none}
+#phoneState{display:none}
+.axisTarget{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:pointer}
+.axisTarget:hover,.axisTarget:focus-visible{background:#8ccbb42e;outline:2px solid var(--accent);outline-offset:-2px}
+#rankPanel[open]{display:flex;flex-direction:column;overflow:hidden}
+#rankPanel .modalH{flex:none}
+#rankList{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 14px 14px;scrollbar-gutter:stable}
+ /* Fixed A or B, all opponents ranked from the already computed grid. */
+ .rankHead{padding:10px 14px 0;flex:none}
+ .rankHead .seg button{flex:1}
+ #rankUnit{margin-top:8px;width:100%;max-width:100%;background:#fff;border:1px solid #cddbdd;border-radius:8px;padding:5px 9px;font-size:15px;text-overflow:ellipsis}
+ #fixedName{margin:6px 0;font-size:12px;color:var(--mute)}
+ #rankList{padding-top:0}
+ .rankRow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 102px 76px;width:100%;align-items:center;justify-content:stretch;gap:5px;text-align:right;white-space:normal;line-height:1.35;font-size:13px;font-variant-numeric:tabular-nums;padding:12px 5px;border-bottom:1px solid #e4ebec}
+ .rankRow>span:first-child{text-align:left;font-weight:600}
+ .rankRow small{display:block;color:var(--mute);font-size:11px;margin-top:4px;font-weight:400}
+ .rankRow .em{color:var(--accent);font-weight:700}
+ .rankRow[aria-pressed=true]{background:var(--tint)}
+ .rankRow i{position:absolute;bottom:0;left:0;height:3px;border-radius:4px;background:var(--accent);opacity:.78}
+ .rankLegend{padding-block:6px;color:var(--mute);font-size:12px;font-weight:500}
+@media screen and (min-width:901px){
+ html:not(.phoneGrid) #rankBtn{display:inline-flex;align-items:center;gap:5px;background:#eff8f6;color:var(--accent);border-color:#abd2c9;font-weight:650}
+ html:not(.phoneGrid) #rankBtn:hover{background:#dff3ee}
+ html:not(.phoneGrid) #rankUnit{height:40px}
+ html:not(.phoneGrid) .rankRow{grid-template-columns:minmax(0,1fr) 155px 102px;font-size:14px;padding-inline:9px}
+ html:not(.phoneGrid) .rankRow small{font-size:12px}
+ html:not(.phoneGrid) .rankLegend{font-size:13px}
+ html:not(.phoneGrid) .rankHead{max-height:53vh;overflow:auto;padding:15px 14px 0;scrollbar-gutter:stable}
+ html:not(.phoneGrid) #rankList button:hover{background:#edf7f6}
+ html:not(.phoneGrid) #rankList button:focus-visible{outline-offset:-2px}
+ html:not(.phoneGrid) #fixedName{font-size:13px;margin:10px 0;overflow-wrap:anywhere}
+ html:not(.phoneGrid) .axisName{display:block;overflow:hidden;text-overflow:ellipsis}
+}
 @media screen and (max-width:900px),screen and (pointer:coarse) and (max-width:1200px){
  :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--left:max(8px,env(safe-area-inset-left,0px));--right:max(8px,env(safe-area-inset-right,0px));-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .framed{--safe-top:0px;--safe-bottom:0px;--left:8px;--right:8px}
@@ -62,7 +93,6 @@
  .viewport th,.viewport tbody th{height:59px;line-height:16px;font-size:12px}
  .axisName{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:16px;white-space:normal;word-break:break-word;max-height:32px}
  .viewport th small{line-height:14px;font-size:10px;text-overflow:ellipsis;margin-top:2px}
- .axisTarget{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1}
  .axisTarget:active{background:#8ccbb450}
  .cell{min-height:59px;font-size:14px;font-weight:700;letter-spacing:-.03em}
  .cell:active{background:#fff2}
@@ -117,19 +147,6 @@
  #sceneList button{min-height:55px}
  #sceneList span{font-size:13px}
  .prose a{display:inline-flex;align-items:center}
- /* Fixed A or B, all opponents ranked from the already computed grid. */
- .rankHead{padding:10px 14px 0;flex:none}
- .rankHead .seg button{flex:1}
- #rankUnit{margin-top:8px;width:100%;max-width:100%;background:#fff;border:1px solid #cddbdd;border-radius:8px;padding:5px 9px;font-size:15px;text-overflow:ellipsis}
- #fixedName{margin:6px 0;font-size:12px;color:var(--mute)}
- #rankList{padding-top:0}
- .rankRow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 102px 76px;width:100%;align-items:center;justify-content:stretch;gap:5px;text-align:right;white-space:normal;line-height:1.35;font-size:13px;font-variant-numeric:tabular-nums;padding:12px 5px;border-bottom:1px solid #e4ebec}
- .rankRow>span:first-child{text-align:left;font-weight:600}
- .rankRow small{display:block;color:var(--mute);font-size:11px;margin-top:4px;font-weight:400}
- .rankRow .em{color:var(--accent);font-weight:700}
- .rankRow[aria-pressed=true]{background:var(--tint)}
- .rankRow i{position:absolute;bottom:0;left:0;height:3px;border-radius:4px;background:var(--accent);opacity:.78}
- .rankLegend{padding-block:6px;color:var(--mute);font-size:12px;font-weight:500}
  /* Reflow each weapon pool as a short labelled block on a phone. */
  #resultContent{padding:13px 15px 15px}
  .inspector{margin:0;padding:0;border:0;box-shadow:none}

@@ -13,6 +13,8 @@ function checkStructure(b){
  for(const [k,min,max]of [['units',900,4000],['factions',30,100],['weapons',2500,15000],['unit_compositions',900,4000],['detachments',200,2000],['enhancements',400,5000],['leader_attachments',100,3000],['abilities',100,30000],['wargear',1,10000]]){
   if(!Array.isArray(b?.[k])||b[k].length<min||b[k].length>max)throw Error('数据不完整或结构已变化 · '+k+'，请检查应用更新。')
  }
+}
+function checkIds(b){
  for(const [rows,field]of [[b.units,'id'],[b.weapons,'id'],[b.unit_compositions,'unit_id'],[b.factions,'id']]){
   const seen=new Set();
   for(const x of rows){
@@ -26,7 +28,7 @@ const ids={'adeptus-astartes':'space-marines','agents-of-the-imperium':'imperial
 const fid=k=>ids[k]||k;
 const tidy=s=>s.replace(/[‑‐–]/g,'-').replaceAll('’',"'").trim();
 const tag=s=>tidy(s).toUpperCase();
-const normal=x=>!x.is_legend&&!x.game_modes?.includes('combat-patrol');
+import {eligibleRecord as normal,scopeSource} from './source-scope.mjs';
 const unique=xs=>[...new Set(xs)];
 const key=(f,k)=>f+'/'+k;
 function anchor(u){
@@ -103,11 +105,12 @@ function targets(u,local,env){
 function makeUnit(u,local,env){
  const parent=fid(u.faction_id),slug=anchor(u),id=parent+'/'+slug,unitKey=key(parent,u.id);
  const getWeapon=k=>env.weapons.get(key(u.faction_id,k));
+ for(const id of u.weapon_ids)if(!getWeapon(id))throw Error('找不到武器 · '+u.id+' / '+id);
  const weaponIds=new Set(u.weapon_ids),nameOf=k=>getWeapon(k)?weaponName(getWeapon(k)):env.gear.get(k)||k;
  const label=(unitLabels[u.id]||unitLabels[u.id.replace(/-black-templars$/,'')]||'').split('|');
  const name=label[0]||tidy(u.name),en=tidy(u.name);
  const prof=u.profiles.map(v=>({name:tidy(v.name||en),M:typeof v.M==='number'?v.M+'"':String(v.M??'-'),
-  T:String(v.T),SV:v.Sv+'+',W:String(v.W),LD:v.Ld+'+',OC:String(v.OC),inv:v.invuln_sv||v.invuln_sv_ranged||v.invuln_sv_melee||0}));
+  T:String(v.T),SV:v.Sv+'+',W:String(v.W),LD:v.Ld+'+',OC:String(v.OC??'-'),inv:v.invuln_sv||v.invuln_sv_ranged||v.invuln_sv_melee||0}));
  const join=targets(u,local,env),c={
   id,anchor:slug,faction:parent,name:en,source:'40kdc-data '+env.source.version,url:'',legendary:false,
   profiles:prof,invulnerable:unique(prof.filter(p=>p.inv).map(p=>p.inv+'+')),
@@ -166,7 +169,8 @@ function examples(pack){
 }
 export function convertSource(bundle,source=release,review){
  checkStructure(bundle);
- const b={...bundle,units:bundle.units.map(u=>({...u,weapon_ids:u.weapon_ids.slice(),profiles:u.profiles.slice()})),weapons:bundle.weapons.map(w=>({...w,profiles:w.profiles.map(p=>({...p,stats:{...p.stats}}))}))};
+ const b=scopeSource(bundle);
+ checkIds(b);
  if(source.jsonSha===release.jsonSha||review)reviewedFields(b,source,review);
  const aliases=sourceAliases();
  const pack={format:'rosterlab:pack:1',id:sourceId,title:'实战数据',sourceVersion:source.version,
@@ -193,10 +197,14 @@ export function convertSource(bundle,source=release,review){
   if(compliant.includes(name)||supplements.includes(name))env.chapter.set(f.name,name)
  }
  const army=new Map(fg.map(f=>[f.id,new Map()]));
- for(const u of b.units)if(normal(u)&&u.points?.length)army.get(u.faction_id).set(u.id,u);
+ for(const u of b.units)army.get(u.faction_id).set(u.id,u);
  const add=(...args)=>{const [k,id]=addEntry(...args);pack.links[k]=id};
  for(const [f,local]of army)for(const u of local.values()){
-  const v=makeUnit(u,local,env),host=groups.get(f);
+  let v;
+  try{v=makeUnit(u,local,env)}catch(e){
+   throw Error('单位 '+key(f,u.id)+' · '+(e instanceof TypeError?'配装或武器档位结构不兼容':e.message))
+  }
+  const host=groups.get(f);
   if(f==='adeptus-astartes'){
    if(!supplements.includes(v.chapter))add(host,v);
    for(const g of groups.values())if(supplements.includes(g.name)&&(!v.chapter||g.name===v.chapter)&&!u.excluded_faction_keywords?.includes(g.en)){
@@ -213,7 +221,8 @@ export function convertSource(bundle,source=release,review){
   const common=compliant.includes(factionLabels[d.faction_id]);
   if(common&&base.has(d.id))continue;
   const f=groups.get(common?'adeptus-astartes':d.faction_id),local=army.get(supplements.includes(f.name)?'adeptus-astartes':common?'adeptus-astartes':d.faction_id);
-  f.detachments.push(detachment(d,f,local,env))
+  try{f.detachments.push(detachment({...d,enhancement_ids:d.enhancement_ids??[]},f,local,env))}
+  catch(e){throw Error('团策 '+d.id+' · '+(e instanceof TypeError?'强化或任务结构不兼容':e.message))}
  }
  for(const f of groups.values()){
   f.units.sort((a,b)=>a.en.localeCompare(b.en,'en'));
@@ -225,7 +234,7 @@ export function convertSource(bundle,source=release,review){
  }
  delete pack.cardsById;
  pack.presets=examples(pack);
- if(pack.cards.length<900||pack.points.factions.length<30||pack.cards.length!==b.units.filter(u=>normal(u)&&u.points?.length).length)
+ if(pack.cards.length<900||pack.points.factions.length<30||pack.cards.length!==b.units.length)
   throw Error('实战数据不完整，未切换。');
  return pack
 }

@@ -2,6 +2,7 @@
 // replacement. A new FAQ may already fix or intentionally change either side.
 // No original profile data is stored here. Recreate the review hashes with
 // reviewHashes on an independently checked snapshot, never during a build.
+import {eligibleRecord} from './source-scope.mjs';
 import {digest} from './online-source.mjs';
 import {release} from './source-index.mjs';
 
@@ -44,8 +45,8 @@ const checked={
  "the-twin-lance/drone": "1637adb5cc0a9b2ff5acacbb1bca0802264c96f0a7a23a45dbe599402973f158"
 };
 function proposals(b,offer){
- const units=new Map(b.units.map(t=>[t.faction_id+'/'+t.id,t]));
- const guns=new Map(b.weapons.map(t=>[t.faction_id+'/'+t.id,t]));
+ const units=new Map(b.units.filter(x=>eligibleRecord(x)&&x.points?.length).map(t=>[t.faction_id+'/'+t.id,t]));
+ const guns=new Map(b.weapons.filter(x=>x&&Array.isArray(x.profiles)&&x.profiles.length).map(t=>[t.faction_id+'/'+t.id,t]));
  const sm='adeptus-astartes',ac='adeptus-custodes';
  const unit=(f,id)=>units.get(f+'/'+id);
  const gun=(f,id)=>guns.get(f+'/'+id);
@@ -75,21 +76,21 @@ function proposals(b,offer){
  fix('drukhari',['wyches'],save('drukhari','hellions'));
  for(const u of units.values())if(['adeptus-titanicus','titanicus-traitoris'].includes(u.faction_id))
   fix(u.faction_id,[u.id],unit('imperial-knights','knight-paladin')?.profiles?.[0]?.invuln_sv_ranged,'invuln_sv_ranged');
- const nob=unit('orks','tankbustas')?.profiles.find(p=>p.name==='Nob'),boyz=unit('orks','breaka-boyz');
- if(nob&&boyz&&!boyz.profiles.some(p=>p.name==='Nob'))
+ const nob=unit('orks','tankbustas')?.profiles?.find(p=>p.name==='Nob'),boyz=unit('orks','breaka-boyz');
+ if(nob&&Array.isArray(boyz?.profiles)&&!boyz.profiles.some(p=>p.name==='Nob'))
   offer('breaka-boyz/nob',[boyz.profiles,nob],()=>boyz.profiles.push({...nob}));
  const plasma=gun(sm,'plasma-pistol-vanguard-veteran-squad-with-jump-packs');
  const pistol=gun(sm,'plasma-pistol-assault-intercessors-with-jump-packs');
  if(plasma&&pistol)offer('vanguard/plasma',[plasma.profiles,pistol.profiles],()=>{plasma.profiles=pistol.profiles});
- const heavy=gun(sm,'heavy-bolt-pistol-castellan')?.profiles[0],str=gun(sm,'heavy-bolt-pistol-assault-force-captain')?.profiles[0]?.stats.S;
+ const heavy=gun(sm,'heavy-bolt-pistol-castellan')?.profiles[0],str=gun(sm,'heavy-bolt-pistol-assault-force-captain')?.profiles[0]?.stats?.S;
  if(heavy&&str!==undefined)offer('castellan/pistol',[heavy,str],()=>{heavy.stats.S=str});
  const cannon=gun(sm,'assault-cannon-bjorn-the-fell-handed')?.profiles[0];
- const melta=unit(sm,'bjorn-the-fell-handed')?.weapon_ids.map(k=>gun(sm,k)).find(w=>w&&/multi.melta/i.test(w.name));
- const skill=melta?.profiles[0]?.stats.BS;
+ const melta=unit(sm,'bjorn-the-fell-handed')?.weapon_ids?.map(k=>gun(sm,k)).find(w=>w&&/multi.melta/i.test(w.name));
+ const skill=melta?.profiles[0]?.stats?.BS;
  if(cannon&&skill!==undefined)offer('bjorn/cannon',[cannon,skill],()=>{cannon.stats.BS=skill});
  for(const [k,w]of [['pathfinder-team','drone-burst-cannon-drone'],['the-twin-lance','twin-pulse-blaster-drone']]){
   const u=unit('tau-empire',k),weapon=gun('tau-empire',w);
-  if(u&&weapon&&!u.weapon_ids.includes(w))
+  if(Array.isArray(u?.weapon_ids)&&weapon&&!u.weapon_ids.includes(w))
    offer(k+'/drone',[u.weapon_ids,weapon.profiles],()=>u.weapon_ids.push(w))
  }
 }

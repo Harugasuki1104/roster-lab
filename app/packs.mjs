@@ -33,8 +33,11 @@ import {sourceId} from './source-convert.mjs';
 import {commitSelection,readSelection,readOnline,readOffer,selectionInfo} from './pack-store.mjs';
 import {sourceCredit,sourceAction,sourcePanel} from './source-panel.mjs';
 
-export async function openPack(starter,portable){
- const context={builtin:true,portable:!!portable,warning:'',raw:starter};
+import {readBundlePack} from './bundled.mjs';
+
+export async function openPack(starter,portable,snapshot=null){
+ const context={builtin:true,portable:!!portable,warning:'',raw:starter,snapshot};
+ let initial=false,storage=true;
  if(portable?.pack){
   context.raw=portable.pack;context.builtin=false;
   context.online=context.raw.id===sourceId&&typeof context.raw.sourceVersion==='string'
@@ -42,6 +45,8 @@ export async function openPack(starter,portable){
  if(!portable)try{
   const data=await readSelection();
   context.revision=data.revision||0;
+  // Respect an explicit choice, including demo mode, manual packs and rollback.
+  initial=!context.revision&&!data.active&&!data.online&&!data.available&&!data.raw;
   context.saved=data.raw;
   try{context.offered=await readOffer()}catch{/* optional local archive hint */}
   try{
@@ -58,8 +63,22 @@ export async function openPack(starter,portable){
     context.cached=false;context.warning='未能读取上次的实战数据。请重新获取，原军表仍保留。'
    }
   }else if(data.active&&context.saved){context.raw=context.saved;context.builtin=false}
- }catch{context.warning='本机数据包存储不可用。仍可体验内置演练。'}
- try{context.current=parsePack(context.raw,context.builtin)}
+ }catch{initial=true;storage=false;context.warning='本机数据包存储不可用。仍可体验内置演练。'}
+ if(!portable&&initial&&snapshot){
+  try{
+   const {raw,info}=await readBundlePack(snapshot);
+   if(storage)try{
+    await commitSelection(context,'bundled',raw,undefined,info);
+    context.revision++
+   }catch(e){
+    if(e.message.includes('另一窗口'))return openPack(starter,portable,snapshot);
+    storage=false
+   }
+   Object.assign(context,{raw,current:raw,installed:info,cached:storage,builtin:false,online:true,
+    warning:storage?'':'已从安装包打开。本机存储不可用，请导出军表备份。'})
+  }catch(e){context.warning='内置数据无法打开，已切回演练。'+e.message}
+ }
+ try{context.current??=parsePack(context.raw,context.builtin)}
  catch(e){
   if(context.builtin||portable)throw e;
   context.warning='上次选择的数据包无法读取，已打开独立的演练库。原军表仍保留。';
@@ -69,7 +88,7 @@ export async function openPack(starter,portable){
  installRules(context.current);
  return context
 }
-export const liveActions=['online','baseline','archive','cached','rollback'];
+export const liveActions=['online','baseline','archive','bundled','cached','rollback'];
 export async function changePack(action,file,context,check,meta={}){
  if(context.portable)throw Error('请在标准版管理数据包。');
  const {signal,report=()=>{}}=meta;
@@ -110,7 +129,7 @@ export async function changePack(action,file,context,check,meta={}){
 }
 export function packBanner(ctx){
  const note=ctx.builtin?'虚构单位，仅供试算':ctx.current.cards.length+' 张数据卡';
- const meta=ctx.online?(ctx.portable?'随身版':'已离线保存')+' · '+sourceCredit():ctx.builtin&&!ctx.cached&&!ctx.portable?'按需获取 · 下载后可离线使用':'';
+ const meta=ctx.online?(ctx.portable?'随身版':ctx.snapshot?.version===ctx.installed?.version?'内置 · 离线可用':'已离线保存')+' · '+sourceCredit():ctx.builtin&&!ctx.cached&&!ctx.portable?(ctx.snapshot?'内置实战库 · 无需联网':'按需获取 · 下载后可离线使用'):'';
  return `<section class="pack-strip${ctx.online?' src-ready':''}" aria-label="当前数据包"><div><strong>${h(packName(ctx.current))}</strong><small>${h(ctx.warning||note)}${meta?'　'+meta:''}</small></div>
  <div>${sourceAction(ctx)}${btn('events','赛事参考','','link')}${btn('packs',ctx.portable?'数据说明':'数据包','','secondary')}</div></section>`
 }

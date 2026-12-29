@@ -1,5 +1,5 @@
 // Application releases and community datasets have independent version numbers.
-// Only the original baseline has a built-in digest. A newer digest must come
+// Both tested archives have built-in digests. A newer digest must come
 // from the live PyPI project index, never from the archive it authenticates.
 export const indexURL='https://pypi.org/pypi/wh40kdc/json';
 export const fileHost='https://files.pythonhosted.org';
@@ -21,6 +21,13 @@ export const release=Object.freeze({
  jsonBytes:13516998,jsonSha:'10fafb839a29358efa49949a9814f431482ce4d99d8d6f7a0906fa34d1ee7948',
  member:'wh40kdc-1.6.2/src/wh40kdc/_bundle.json'
 });
+export const bundledSource=Object.freeze({
+ name:'wh40kdc-1.6.3.tar.gz',version:'1.6.3',date:'2026-12-09',
+ url:'https://files.pythonhosted.org/packages/50/94/84961b6b99d858d5152ac324f6d2b04180f312f55c42b1155edd85e8ff13/wh40kdc-1.6.3.tar.gz',
+ bytes:2388999,sha:'57187e491d570d678758a2b5b56bf7d2c0fd63660f7a165c2f68a6b59346174a',
+ jsonBytes:13805286,jsonSha:'d029a7bc573a8fa68fab2c440c37993478de1387dfe2833ee5012be041e1db79',
+ member:'wh40kdc-1.6.3/src/wh40kdc/_bundle.json'
+});
 export function archiveInfo(input,installed=false){
  const {version,name,url,bytes,sha,jsonBytes,jsonSha,date}=input||{};
  if(!stable(version)||!version.startsWith('1.'))throw Error('数据包主版本或版本格式已变化，请检查应用更新。');
@@ -30,11 +37,12 @@ export function archiveInfo(input,installed=false){
     !/^[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{60}$/.test(url.slice((fileHost+'/packages/').length,-file.length-1))||
     !Number.isSafeInteger(bytes)||bytes<=0||bytes>maxArchive||!validHash(sha))
   throw Error('PyPI 的文件名、地址、体积或 SHA-256 不符合要求。');
- if(version===release.version){
-  if(url!==release.url||bytes!==release.bytes||sha!==release.sha||
-     (installed&&(date!==release.date||jsonSha!==release.jsonSha||jsonBytes!==release.jsonBytes)))
+ const known=[release,bundledSource].find(v=>v.version===version);
+ if(known){
+  if(url!==known.url||bytes!==known.bytes||sha!==known.sha||
+     (installed&&(date!==known.date||jsonSha!==known.jsonSha||jsonBytes!==known.jsonBytes)))
    throw Error('基础版本与内置校验记录不一致。');
-  return release
+  return known
  }
  const info={version,name,url,bytes,sha,member:'wh40kdc-'+version+'/src/wh40kdc/_bundle.json'};
  if(installed){

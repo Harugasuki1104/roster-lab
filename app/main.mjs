@@ -1,6 +1,9 @@
 import {competitionSeed,addMissing} from './tournament.mjs';
 import {androidFiles,inAndroid} from './android.mjs';
+import {duelPage} from './duel.mjs';
 import {boardGuide} from './board-guide.mjs';
+import {unpackEmbedded} from './bundled.mjs';
+import {checkAtlas} from './terrain.mjs';
 import {phoneNavigation,unitTools} from './phone.mjs';
 import {addAndJoin} from './join-candidates.mjs';
 import {moveMember,formationContext,fixRoles} from './formation.mjs';
@@ -24,7 +27,7 @@ import {h,btn,sel,field,options,warnings,home,rows,editor,setup,unitList,databas
 import {renderMatch} from './match.mjs';
 export async function start(data,source,shell,mountMatrix){
  const $=id=>document.getElementById(id),root=$('root'),dlg=$('dialog');
- const context=await openPack(data.starter,source.portable);
+ const context=await openPack(data.starter,source.portable,data.snapshot);
  const pack=context.current;
  const db=catalog(pack);
  db.packTitle=packName(pack);
@@ -34,9 +37,13 @@ export async function start(data,source,shell,mountMatrix){
  const examples=()=>pack.events?competitionSeed(pack):makeSamples(pack,db);
  const exampleCount=pack.events?.rosters.length||pack.presets?.length||0;
  let allyGroup='',rs=[],timer,dialogName='',temp,search='',leg=false,all=false,binding=-1,html='',lastFile='';
+ let atlas=null;
+ if(data.snapshot?.atlas)try{atlas=checkAtlas(await unpackEmbedded(data.snapshot.atlas))}
+ catch{context.warning='未能打开内置地形，仍可导入手册。'}
  const st={banner:packBanner(context),db,rs,view:'home',query:'',filter:'',A:'',B:'',dbf:db.allNames[0],dbq:'',legend:false,i:0,j:0,r:null,focus:''};
  const phone=phoneNavigation(st,restoreScreen),files=androidFiles(toast);
- const boards=boardGuide(root,data.pdfKit,toast);
+ const boards=boardGuide(root,data.pdfKit,toast,atlas);
+ const duel=duelPage({root,dlg,db,library:()=>rs,modal,close,toast,mountMatrix});
  function restoreScreen(item,previous=false){
   close();
   let view=item.name;st.focus='';
@@ -131,6 +138,7 @@ export async function start(data,source,shell,mountMatrix){
   root.classList.toggle('wide',view==='matrix');
   if(view!=='maps')boards.leave();
   if(view==='maps')boards.mount(st);
+  else if(view==='duel')duel.mount();
   else if(view==='matrix'){
    root.innerHTML=`<div class="matrixbar flex">${btn('compare','← 重新配对')}<span class="grow">独立满编交战　·　${h(db.points.version)}</span>${btn('scope','计算范围')+btn('exportmatrix','导出独立 HTML','','primary')}</div><iframe id="matrix" title="双向攻防矩阵" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`;
    const frame=$('matrix');
@@ -243,7 +251,7 @@ export async function start(data,source,shell,mountMatrix){
  function onClick(el){
   const a=el.dataset.a,v=el.dataset.v,i=+v,r=st.r,u=r?.units[st.i],j=Number(el.closest('[data-m]')?.dataset.m??0),m=u?.members[j];
   if(dlg.open&&dialogName==='unittools'&&a!=='close')close();
-  if(['home','compare','db','maps'].includes(a)){
+  if(['home','compare','db','maps','duel'].includes(a)){
    if(phone.compact&&((st.view==='matrix'&&a==='compare')||(st.view==='editor'&&a==='home'&&!st.focus)))return phone.backTo(a);
    st.focus='';close();return render(a,true)
   }
@@ -298,7 +306,7 @@ export async function start(data,source,shell,mountMatrix){
    case 'events':modal('events','上位军表参考',eventPanel(),btn('packs','数据包'));return;
    case 'packs':case 'source':modal('packs','本地数据包',packPanel(context));return;
    case 'appupdates':applicationUpdates();return;
-   case 'online':case 'cached':case 'baseline':switchPack(a);return;
+   case 'online':case 'cached':case 'baseline':case 'bundled':switchPack(a);return;
    case 'rollback':{
     const prev=context.previous;
     if(prev&&confirm('切换至 wh40kdc '+prev.version+'（'+prev.date+'）？\n保留当前军表，按所选版本重新核算。当前数据仍可切回。'))switchPack(a);
@@ -506,7 +514,7 @@ export async function start(data,source,shell,mountMatrix){
   try{
    if(live){
     pendingSource=ctl;
-    modal('getting',action==='cached'?'打开实战数据':action==='rollback'?'切换本机版本':context.online?'更新数据':'获取实战数据',sourceProgress(context,action),btn('close','取消'));
+    modal('getting',action==='bundled'?'打开内置数据':action==='cached'?'打开实战数据':action==='rollback'?'切换本机版本':context.online?'更新数据':'获取实战数据',sourceProgress(context,action),btn('close','取消'));
     timeout=setTimeout(()=>{expired=true;ctl.abort()},90000)
    }
    if(source.portable)throw Error('随身版锁定随附数据包。请在标准版管理数据包。');
