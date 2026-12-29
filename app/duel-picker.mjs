@@ -10,7 +10,11 @@ export function duelPicker({db,dlg,modal,close,library},accept){
   const {mode,faction,search,attached,saved}=pick,q=norm(search);
   let items=mode==='join'?attached:mode==='library'?saved:faction?directory.map.get(faction):directory.all;
   if(!faction&&mode==='unit'&&!q)items=directory.all.slice(0,80);
-  visible=items.filter(x=>!q||x.find.includes(q)||norm(x.faction).includes(q));
+  const matches=x=>!q||x.find.includes(q)||norm(x.faction).includes(q);
+  visible=items.filter(matches);
+  if(!visible.length&&q&&mode==='unit'&&faction&&directory.all.some(matches)){
+   return `<div class="pk-none" role="status"><p>${h(faction)}中没有匹配的单位。</p><button type="button" data-pkfac="" class="pk-widen">在全部阵营中查找</button></div>`
+  }
   if(q)visible.sort((a,b)=>+b.find.startsWith(q)- +a.find.startsWith(q));
   const sliced=visible.slice(0,250);
   const note=mode==='unit'&&!faction&&!q?'全部阵营 · 输入名称可查 '+directory.all.length+' 个单位':
@@ -45,8 +49,12 @@ export function duelPicker({db,dlg,modal,close,library},accept){
   }
   if(el.dataset.pkfac!==undefined){
    pick.faction=el.dataset.pkfac;
-   for(const b of dlg.querySelectorAll('[data-pkfac]'))b.setAttribute('aria-pressed',String(b===el));
-   list();return
+   const expand=el.classList.contains('pk-widen');
+   for(const b of dlg.querySelectorAll('.pk-rail [data-pkfac]'))b.setAttribute('aria-pressed',String(b.dataset.pkfac===pick.faction));
+   if(expand)dlg.querySelector('.pk-rail').scrollTop=0;
+   list();
+   if(expand)dlg.querySelector('.pk-choice')?.focus({preventScroll:true});
+   return
   }
   const x=visible[+el.dataset.pksel];
   if(!x)return;

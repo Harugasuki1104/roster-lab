@@ -23,7 +23,7 @@ export function fromText(db,text){
   // 角色可能同时见于特勤、死亡守望支援或主军。文本附上来源，JSON 使用独立价目 ID。
   const tagged=x.name.match(/〔(帝国特勤|死亡守望支援|本阵)〕$/);
   if(tagged)x.name=x.name.slice(0,-tagged[0].length).trim();
-  const matches=db.available(r.faction,r.det,true).filter(v=>[v.name,v.label,v.en].some(k=>norm(k)===norm(x.name)));
+  const matches=db.available(r.faction,r.det,true).filter(v=>[v.name,v.label,v.en,...(v.alt||[])].some(k=>norm(k)===norm(x.name)));
   const routes={'帝国特勤':'agents','死亡守望支援':'watch','本阵':'home'};
   const preferred=tagged?matches.find(v=>(v.ally?.route||'home')===routes[tagged[1]]):null;
   const hinted=preferred||db.resolve(r.faction,x.name,null,r.det,x.items);
@@ -111,7 +111,7 @@ export function toText(db,r){
   out.push('','-------------------',u.members.length>1?'联合单位：'+(i+1):'其他单位');
   for(const m of u.members){
    const origin=summary.allies.byPid.get(m.pid)?.route;
-   const peers=db.available(r.faction,r.det,true).filter(v=>[v.name,v.en,v.label].some(k=>norm(k)===norm(m.name)));
+   const peers=db.available(r.faction,r.det,true).filter(v=>[v.name,v.en,v.label,...(v.alt||[])].some(k=>norm(k)===norm(m.name)));
    const label=peers.some(v=>v.ally?.route==='agents')&&peers.some(v=>v.ally?.route!=='agents')?'〔'+(origin==='agents'?'帝国特勤':origin==='watch'?'死亡守望支援':'本阵')+'〕':'';
    out.push(m.name+label+(m.warlord?'(主将)':'')+'('+summary.cost.get(m).value+'分)');
    if(m.role)out.push('进行联合的单位：'+m.role);

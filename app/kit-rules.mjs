@@ -1,5 +1,6 @@
 // One real item may have several firing modes and a melee profile. The atomic
 // inventory uses the item key, never a weapon profile index or its display name.
+import {gearTitle} from './labels-zh.mjs';
 import {norm,profiles,simple} from './catalog.mjs';
 import {supportTurret} from './equipment-effects.mjs';
 import {kitIndex} from './registry.mjs';
@@ -42,13 +43,19 @@ function itemNames(db,c,entry,source){
  const add=(k,en,indices=[])=>{
   if(index.has(k))return;
   const fee=entry.gear.find(p=>norm(p.en)===k);
-  const name=fee?.name||db.wp.get(k)||en;
+  const label=db.localize?gearTitle(en,c):en;
+  const name=label!==en?label:fee?.name||db.wp.get(k)||en;
   const x={key:k,name,en,indices,charge:fee?.points||0};
   index.set(k,x);for(const i of indices)byProfile[i]=k
  };
  for(const w of profiles(c))add(w.key,w.name,w.indices);
  for(const v of c.equipment)add(norm(v.name),v.name);
- for(const v of c.wargearAbilities){const name=simple(v);add(norm(name),name)}
+ // An auxiliary with a parenthetical condition is one physical item. Avoid
+ // creating a second key for the shortened caption (e.g. a token or aura).
+ for(const v of c.wargearAbilities){
+  if(source.aux?.[norm(v)]===v)continue;
+  const name=simple(v);add(norm(name),name)
+ }
  for(const [k,v] of Object.entries(source.aux||{}))add(k,v);
  // Preserve a meaningful name for rules without an attack profile, e.g. Vexilla.
  return {index,byProfile}
@@ -75,7 +82,7 @@ export function intrinsicKey(kit,gear,aliases){
   if(gear.pick>=0&&!w.indices.includes(gear.pick))return null;
   return key
  }
- const names=[gear.name,...(aliases.weapons[gear.name]||[])].map(norm);
+ const names=[gear.name,...(aliases.weapons[gear.name]||[]),...(aliases.pricedWeapons?.[kit.c.id]?.[gear.name]||[])].map(norm);
  const hits=[...kit.index.values()].filter(w=>!w.indices.length&&(names.includes(w.key)||norm(gear.name)===norm(w.name)));
  return hits.length===1?hits[0].key:null
 }

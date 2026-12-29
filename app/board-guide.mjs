@@ -1,11 +1,11 @@
 import {drawTerrain,terrainInfo,terrainLegend} from './terrain.mjs';
 import {h} from './html.mjs';
 import {guideFile,missions,missionId,battlefield,schematic} from './battlefields.mjs';
-import {guideCache,embeddedGuide,verifyGuide,openGuide,viewportReader} from './guide-file.mjs';
+import {guideCache,embeddedGuide,verifyGuide,openGuide,viewportReader,fetchGuide} from './guide-file.mjs';
 
 const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 const control=(key,name,opts='')=>`<button type="button" data-map="${key}" ${opts}>${name}</button>`;
-const step=[1,1.5,2,3];
+const step=[1,1.5,2,3,4];
 
 function pickers(which,chosen,roster){
  const m=missions[chosen];
@@ -19,8 +19,8 @@ function setup(atlas){
  return `<section class="bg-tips">
  <h2>摆桌顺序</h2>
  <ol>
- <li>摆好 <b>44″ × 60″</b> 的桌面。${atlas?'点击地图上的底板查看量距，先铺地形底板':'根据手册的距离标注先铺地形底板'}，再摆建筑和目标点。</li>
- <li>图中<b class="bg-green">绿</b>代表密集地形，<b class="bg-gold">黄</b>代表轻型地形。${atlas?'「合」表示一整块地形区，「分」表示分开计算。':'睁眼标志表示一整块地形区，斜线划过的眼睛表示分开计算。'}</li>
+ <li>摆好 <b>44″ × 60″</b> 的桌面。${atlas?'尺寸图中，沿细线从桌边量到黑点，点底板可看两角距离。先摆好底板':'根据手册的距离标注先铺地形底板'}，再摆建筑和目标点。</li>
+ <li>图中<b class="bg-green">绿</b>代表密集地形，<b class="bg-gold">黄</b>代表轻型地形。${atlas?'「合」或睁眼表示整块地形区，「分」或划线眼睛表示分开计算。':'睁眼标志表示一整块地形区，斜线划过的眼睛表示分开计算。'}</li>
  <li>确认双方桌边后掷骰，胜者决定攻守。<b class="bg-red">红区为进攻方</b>，<b class="bg-blue">蓝区为防守方</b>，与任务颜色无关。</li>
  </ol>
  <details><summary>准备地形底板 · 全套 16 块</summary><div class="bg-checklist">
@@ -34,9 +34,9 @@ export function boardGuide(root,kit,toast,atlas=null){
  const input=document.getElementById('mapfile'),embedded=document.getElementById('local-guide');
  const reader=viewportReader();
  let view=null,st=null,selection=[0,0],rosters=[],signature='',variant=0;
- let zoom=0,turn=0,mode=atlas?'terrain':'map',doc=null,job=0,attempt=0,loading=false,plate=0;
+ let zoom=0,turn=0,mode=atlas?'measure':'map',doc=null,job=0,attempt=0,loading=false,plate=-1;
  let status='',message='',checking=false,selected=false,cached=false,storedBlob=null;
- let picture=null,prevKey='',viewer=null;
+ let picture=null,prevKey='',viewer=null,transfer=null,progress=0,preferred=false;
  function pair(){return battlefield(selection[0],selection[1],variant)}
  function manualPair(){
   return [st.A,st.B].map(id=>st.rs.find(r=>r.id===id))
@@ -50,19 +50,20 @@ export function boardGuide(root,kit,toast,atlas=null){
  }
  function views(){
   if(!atlas)return doc?[['map','地图'],['page','整页'],['key','图例'],['zone','部署区']]:[['zone','部署区示意']];
-  return [['terrain','完整地形'],['measure','摆放尺寸'],['zone','部署区'],...(doc?[['map','原图'],['page','整页'],['key','图例']]:[])]
+  return [['map',doc?'高清原图':'高清原图 ↓'],['measure','摆放尺寸'],['terrain','地形编号'],['zone','部署区'],...(doc?[['page','整页'],['key','图例']]:[])]
  }
  function toolbar(){
   const r=pair();
   if(viewer?.open)return `<div class="bg-full-tools"><div>${[0,1,2].map(i=>control('layout'+i,'ABC'[i],`aria-pressed="${i===variant}"`)).join('')}</div>
    <div>${control('turn','↻','aria-label="顺时针旋转 90 度"')}
    ${control('less','−','aria-label="缩小" '+(zoom?'':'disabled'))}${control('fit',Math.round(100*step[zoom])+'%','aria-label="恢复初始缩放"')}${control('more','＋','aria-label="放大" '+(zoom===step.length-1?'disabled':''))}</div>
-   ${atlas?control(mode==='measure'?'view-terrain':'view-measure',mode==='measure'?'全图':'量距'):''}
+   ${atlas&&mode!=='map'?control('view-map',doc?'原图':'原图 ↓',checking?'disabled':''):''}
+   ${atlas?control(mode==='measure'&&plate<0?'view-terrain':'view-measure',mode==='measure'?(plate<0?'编号':'半场'):'尺寸'):''}
    ${control('shrink','关闭','autofocus')}</div>`;
   return `<div class="bg-map-title"><div><b>布局 ${r.letter} · ${r.zone.name}</b>${r.revised?'<em>12 月修订</em>':''}</div>
   ${link(r.url,'手册第 '+r.page+' 页')}</div>
   <div class="bg-tools">
-   <div class="bg-view-choices">${views().map(([key,label])=>control('view-'+key,label,`aria-pressed="${(atlas||doc?mode:'zone')===key}"`)).join('')}</div>
+   <div class="bg-view-choices">${views().map(([key,label])=>control('view-'+key,label,`aria-pressed="${(atlas||doc?mode:'zone')===key}" ${key==='map'&&!doc?'title="从官方获取 19.5 MB 手册，保存在本机"'+(checking?' disabled':''):''}`)).join('')}</div>
    <div class="bg-zoom">
    ${control('expand','看大图','class="primary"')}
    ${control('turn','↻','aria-label="顺时针旋转 90 度" title="顺时针旋转 90 度"')}
@@ -71,18 +72,26 @@ export function boardGuide(root,kit,toast,atlas=null){
    ${control('more','＋','aria-label="放大" '+(zoom===step.length-1?'disabled':''))}
    </div></div>`
  }
+ function transferHint(){
+  if(!atlas)return '';
+  if(transfer)return `<div class="bg-transfer" role="status"><span>正在获取官方原图　<b data-bg="percent">${progress}%</b></span>${control('cancel-guide','取消')}</div>`;
+  if(!doc&&checking)return '<div class="bg-transfer" role="status">正在读取本机手册…</div>';
+  if(message)return `<div class="bg-transfer error" role="alert"><span>${h(message)}${doc?'':' '+link(guideFile.url,'下载官方 PDF')}</span>${doc?'':control('choose','选择 PDF')}</div>`;
+  if(!doc)return '<div class="bg-transfer tip">「高清原图」首次从官方下载 19.5 MB，保存后可离线看图。</div>';
+  return ''
+ }
  function library(){
   const download=link(guideFile.url,'下载官方 PDF');
   const info=`<div class="bg-manual"><div class="bg-state"><span>${status||(doc?'已就绪':atlas?'对照原手册 · 可选':'精确地形与尺寸')}</span>${doc?'':' '+download}</div>
-  ${loading?'<p>正在核验并打开手册，稍后显示尺寸图…</p>':''}
+  ${loading?'<p>正在读取手册…</p>':''}
   ${message?`<div class="bg-error" role="alert">${h(message)}</div>`:''}
-  ${!embedded&&!doc&&!loading?`<p>${atlas?'已内置 45 张摆桌图，查看官方原页时再导入英文 PDF。':'先下载英文原版，再选择文件。手册仅保存在本机，随身版和备份不含 PDF。'}</p>
-   ${control('choose',atlas?'导入手册对照':'导入手册，离线看图',atlas?'':'class="primary"')}`:''}
+  ${!embedded&&!doc&&!loading?`<p>${atlas?'内置 45 张摆桌图。点「高清原图」获取官方布局，也可以把已下载的英文手册拖到地图上。手册仅保存在本机。':'先下载英文原版，再选择文件。手册仅保存在本机，随身版和备份不含 PDF。'}</p>
+   ${control('choose',atlas?'选择本机 PDF':'导入手册，离线看图',atlas?'':'class="primary"')}`:''}
   ${doc&&!embedded?`<div class="bg-stash">${control('forget',cached?'移除本机手册':'关闭手册','class="link"')}${link(guideFile.url,'官方原件')}</div>`:''}
   ${!doc&&embedded&&!loading?control('retry','重新打开'):''}
   ${doc&&embedded?'<small>个人设备使用 · 随身版和备份不含手册</small>':''}
   </div>`;
-  return (atlas?terrainLegend():'')+info
+  return (atlas?terrainLegend(mode==='map'&&!!doc):'')+info
  }
  function choices(){
   const r=pair(),m=selection.map(i=>missions[i]);
@@ -105,7 +114,7 @@ export function boardGuide(root,kit,toast,atlas=null){
     <div data-bg="choices"></div>
     <div data-bg="library" aria-live="polite"></div>
     <section class="bg-board" aria-label="战场布局">
-     <div data-bg="toolbar"></div>
+     <div data-bg="toolbar"></div><div data-bg="transfer"></div>
      <div class="bg-window" data-bg="window" tabindex="0" aria-label="地图。放大后可滚动查看细节"><div data-bg="stage" class="bg-stage"></div></div>
      <div data-bg="caption" class="bg-caption" role="status"></div>
     </section>
@@ -118,7 +127,7 @@ export function boardGuide(root,kit,toast,atlas=null){
   const frame=part('window'),stage=part('stage'),rotated=turn%180!==0;
   const ratio=picture.tagName.toLowerCase()==='canvas'?picture.width/picture.height:50/66;
   const large=viewer?.open;
-  const maxH=large?Math.max(100,frame.clientHeight-12):window.matchMedia('(max-width: 760px)').matches?Math.min(620,Math.max(390,window.innerHeight*.68)):Math.max(380,window.innerHeight-(mode==='measure'?403:346));
+  const maxH=large?Math.max(100,frame.clientHeight-12):window.matchMedia('(max-width: 760px)').matches?Math.min(620,Math.max(390,window.innerHeight*.68)):Math.max(380,window.innerHeight-(mode==='measure'&&plate>=0?403:338));
   const aspect=rotated?1/ratio:ratio;
   const base=Math.max(1,Math.min(frame.clientWidth-12,maxH*aspect));
   const width=base*step[zoom],height=width/aspect;
@@ -140,7 +149,7 @@ export function boardGuide(root,kit,toast,atlas=null){
  function sketch(r,caption){
   const host=document.createElement('div');
   host.innerHTML=schematic(r.style,turn);
-  showPicture(host.firstElementChild,caption||'部署区示意 · 网格每格 4″，地形、目标点和具体尺寸请查看手册第 '+r.page+' 页。','zone')
+  showPicture(host.firstElementChild,caption||'部署区示意 · 网格每格 1″，地形、目标点和具体尺寸请查看手册第 '+r.page+' 页。','zone')
  }
  async function draw(){
   if(!view)return;
@@ -153,10 +162,10 @@ export function boardGuide(root,kit,toast,atlas=null){
   reader.cancel();
   if(plan){
    const host=document.createElement('div');
-   const {svg,current}=drawTerrain(atlas,r,turn,mode==='measure'?plate:-1);
+   const {svg,current,plan:dimensions}=drawTerrain(atlas,r,turn,mode==='measure'?plate:-1,mode==='measure');
    host.innerHTML=svg;
    showPicture(host.firstElementChild,'',mode);
-   part('caption').innerHTML=terrainInfo(current,turn);
+   part('caption').innerHTML=terrainInfo(current,turn,dimensions);
    if(viewer?.open)align();
    return
   }
@@ -171,13 +180,14 @@ export function boardGuide(root,kit,toast,atlas=null){
   stage.innerHTML='<span>正在展开第 '+n+' 页…</span>';
   part('caption').textContent='正在本机读取手册…';
   try{
-   const canvas=await reader.draw(doc,n,mode!=='map',mode==='map'?1440:1680);
+   const canvas=await reader.draw(doc,n,mode!=='map',mode==='map'?1920:1680);
    if(!view||job!==id||!canvas)return;
-   showPicture(canvas,mode==='key'?'第 8 页 · 地形、部署区与目标点图例':`手册第 ${n} 页 · ${r.letter}　尺寸以英寸为准，放大后可拖动或滚动。`,mode)
+   showPicture(canvas,mode==='key'?'第 8 页 · 地形、部署区与目标点图例':`官方手册第 ${n} 页 · 布局 ${r.letter}　${cached?'已保存至本机':'仅本次可用'} · 点击＋放大，拖动看细节。`,mode)
   }catch(ex){
    if(job!==id||!view)return;
    prevKey='';
-   sketch(r,'此设备未能绘制手册，已显示部署区。请用右上方链接打开官方原图。');
+   if(atlas){mode='measure';plate=-1;message='原图暂时无法显示，已切回内置尺寸图。';refresh()}
+   else sketch(r,'此设备未能绘制手册，已显示部署区。请用右上方链接打开官方原图。');
    console.warn('Guide view',ex.message)
   }
  }
@@ -186,6 +196,7 @@ export function boardGuide(root,kit,toast,atlas=null){
   const active=document.activeElement?.dataset?.map;
   part('choices').innerHTML=choices();part('toolbar').innerHTML=toolbar();
   part('library').innerHTML=library();
+  part('transfer').innerHTML=transferHint();
   if(active)view.querySelector('[data-map="'+active+'"]')?.focus({preventScroll:true});
   draw()
  }
@@ -193,6 +204,30 @@ export function boardGuide(root,kit,toast,atlas=null){
   job++;reader.clear();prevKey='';picture=null;
   const old=doc;doc=null;
   if(old)old.loadingTask.destroy().catch(()=>{})
+ }
+ async function downloadGuide(){
+  if(transfer||doc||checking)return;
+  const controller=new AbortController();
+  transfer=controller;progress=0;message='';refresh();
+  const limit=setTimeout(()=>controller.abort(),95000);
+  try{
+   const file=await fetchGuide(controller.signal,n=>{
+    if(!view||transfer!==controller)return;
+    progress=n;const el=part('percent');if(el)el.textContent=n+'%'
+   });
+   if(!view||transfer!==controller||controller.signal.aborted)return;
+   transfer=null;await open(file,true)
+  }catch{
+   if(transfer===controller&&view)message='未能获取原图。可重试，或下载后选择 PDF。'
+  }finally{
+   clearTimeout(limit);
+   if(transfer===controller){transfer=null;refresh()}
+  }
+ }
+ function stopDownload(){
+  const job=transfer;
+  if(!job)return;
+  transfer=null;job.abort()
  }
  async function open(file,persist=false){
   if(checking||doc)return;
@@ -202,14 +237,16 @@ export function boardGuide(root,kit,toast,atlas=null){
    if(!file&&embedded)file=embeddedGuide(embedded);
    if(!file){
     file=storedBlob||await guideCache('read');
-    if(!file){status='';return}
+    if(id!==attempt)return;
+    if(!file){status='';cached=false;return}
     cached=!storedBlob||cached
    }
    const bytes=await verifyGuide(file);
    if(id!==attempt)return;
    const next=await openGuide(kit,bytes);
    if(id!==attempt){await next.loadingTask.destroy();return}
-   doc=next;if(!atlas||persist)mode='map';
+   doc=next;if(!atlas||persist||!preferred){mode='map';plate=-1}
+   if(persist){preferred=false;zoom=turn=0}
    if(persist){
     try{
      // Persist a snapshot, not a File backed by a removable Android document provider.
@@ -218,7 +255,7 @@ export function boardGuide(root,kit,toast,atlas=null){
      cached=true
     }catch{message='浏览器未能保存手册，本次仍可使用。'}
    }
-   if(!embedded)storedBlob=file;
+   if(!embedded)storedBlob=cached?null:file;
    status=embedded?'本机手册 · 离线可用':cached?'已保存在本机 · 离线可用':'本次已打开 · 未持久保存'
   }catch(ex){
    if(id!==attempt)return;
@@ -234,7 +271,7 @@ export function boardGuide(root,kit,toast,atlas=null){
  async function forget(){
   if(checking||!doc||!confirm('仅移除本应用中的手册副本？原 PDF 和军表会保留。'))return;
   try{if(cached)await guideCache('remove')}catch{toast('本机副本暂时无法移除，请稍后重试。');return}
-  cached=false;storedBlob=null;status=message='';closeDocument();mode=atlas?'terrain':'map';refresh()
+  cached=false;storedBlob=null;status=message='';closeDocument();mode=atlas?'measure':'map';plate=-1;preferred=false;refresh()
  }
  function choose(key){
   if(key==='expand'){
@@ -242,7 +279,9 @@ export function boardGuide(root,kit,toast,atlas=null){
    viewer.showModal();refresh();align();viewer.querySelector('[data-map=shrink]')?.focus();return
   }
   if(key==='shrink'){viewer.close();return}
-  if(key==='choose'){input.value='';input.click();return}
+  if(key==='cancel-guide'){stopDownload();refresh();return}
+  if(key==='view-map'&&!doc&&atlas){downloadGuide();return}
+  if(key==='choose'){if(transfer||checking)return;input.value='';input.click();return}
   if(key==='forget'){forget();return}
   if(key==='retry'){open();return}
   if(key==='nextPlate'||key==='prevPlate'){
@@ -255,14 +294,19 @@ export function boardGuide(root,kit,toast,atlas=null){
   else if(key==='random'){
    const roll=1+Math.floor(Math.random()*6);variant=Math.floor((roll-1)/2);
    toast('D6 掷出 '+roll+'，使用布局 '+pair().letter)
-  }else if(key.startsWith('view-')){mode=key.slice(5);zoom=turn=0}
+  }else if(key.startsWith('view-')){
+   const next=key.slice(5);
+   if(!['measure','terrain','zone'].includes(next)||!['measure','terrain','zone'].includes(mode))zoom=turn=0;
+   if(transfer)stopDownload();
+   mode=next;plate=-1;preferred=mode!=='map';message=''
+  }
   else if(key==='turn'){turn=(turn+90)%360}
   else if(key==='fit'){zoom=0}
   else if(key==='more'){zoom=Math.min(zoom+1,step.length-1)}
   else if(key==='less'){zoom=Math.max(zoom-1,0)}
   if(/^(sync|side|layout|random)/.test(key)){
-   if(mode==='key')mode=atlas?'terrain':'map';
-   if(mode==='measure')plate=0
+   if(mode==='key')mode=atlas?'measure':'map';
+   plate=-1
   }
   refresh()
  }
@@ -281,10 +325,25 @@ export function boardGuide(root,kit,toast,atlas=null){
   viewer.addEventListener('close',ev=>{
    if(!view||ev.target!==viewer)return;
    const frame=part('window');
-   view.querySelector('.bg-tips').before(viewer.querySelector('.bg-board'));
+   view.querySelector('.bg-grid > .bg-tips').before(viewer.querySelector('.bg-board'));
    refresh();align();frame.focus({preventScroll:true})
   });
   const win=part('window');
+  const board=view.querySelector('.bg-board');
+  board.addEventListener('dragover',ev=>{
+   if(!ev.dataTransfer?.types.includes('Files'))return;
+   ev.preventDefault();
+   ev.dataTransfer.dropEffect=doc||checking?'none':'copy';
+   if(!doc&&!checking)board.classList.add('bg-drop')
+  });
+  board.addEventListener('dragleave',ev=>{
+   if(!board.contains(ev.relatedTarget))board.classList.remove('bg-drop')
+  });
+  board.addEventListener('drop',ev=>{
+   ev.preventDefault();board.classList.remove('bg-drop');
+   if(doc||checking||!ev.dataTransfer?.files.length)return;
+   stopDownload();open(ev.dataTransfer.files[0],true)
+  });
   let pan=null,dragged=false;
   win.addEventListener('pointerdown',e=>{
    dragged=false;
@@ -303,10 +362,11 @@ export function boardGuide(root,kit,toast,atlas=null){
   function selectPlate(obj,key=false){
    if(!obj||(!key&&dragged))return;
    const pos=[win.scrollLeft,win.scrollTop];
-   plate=Number(obj.dataset.plate);
+   if(transfer)stopDownload();preferred=true;
+   plate=mode==='measure'&&plate===Number(obj.dataset.plate)?-1:Number(obj.dataset.plate);
    mode='measure';refresh();
    win.scrollLeft=pos[0];win.scrollTop=pos[1];
-   if(key)win.querySelector('[data-plate="'+plate+'"]')?.focus({preventScroll:true})
+   if(key)win.querySelector('[data-plate="'+obj.dataset.plate+'"]')?.focus({preventScroll:true})
   }
   win.addEventListener('click',e=>selectPlate(e.target.closest('[data-plate]')));
   win.addEventListener('keydown',e=>{
@@ -322,7 +382,8 @@ export function boardGuide(root,kit,toast,atlas=null){
  function leave(){
   if(!view)return;
   if(viewer?.open)viewer.close();viewer=null;
-  view=null;attempt++;checking=loading=false;status=message='';closeDocument();
+  stopDownload();view=null;attempt++;checking=loading=false;status=message='';closeDocument();
+  if(atlas){mode='measure';plate=-1;preferred=false;zoom=turn=0}
   if(cached)storedBlob=null
  }
  return {mount,leave}

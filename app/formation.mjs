@@ -1,3 +1,4 @@
+import {memberTitle} from './labels-zh.mjs';
 import {norm,count} from './catalog.mjs';
 // Core 19.01, 24.22, 24.34 and 25.04. The FAQ gives the current Munitorum
 // Field Manual priority. Do not treat every Character as a potential Leader.
@@ -54,8 +55,8 @@ export function formationContext(db,r){
   const bad=[];
   if(ms.length===1){
    const m=ms[0],type=info(m);
-   if(type.must)bad.push(m.name+' 是辅助，必须加入可支持的护卫单位');
-   else if(roles[0])bad.push(m.name+' 单独编队时不能保留联合分工');
+   if(type.must)bad.push(memberTitle(m)+' 是辅助，必须加入可支持的护卫单位');
+   else if(roles[0])bad.push(memberTitle(m)+' 单独编队时不能保留联合分工');
    return bad
   }
   const select=role=>ms.filter((m,i)=>roles[i]===role);
@@ -67,10 +68,10 @@ export function formationContext(db,r){
   if(gs.length===1){
    const g=gs[0];
    if(!allowedPair(g,lead))bad.push('领导名额已占用，当前护卫不允许该领导组合');
-   if(info(g).must)bad.push(g.name+' 是辅助，不能担任护卫');
+   if(info(g).must)bad.push(memberTitle(g)+' 是辅助，不能担任护卫');
    for(const [i,m]of ms.entries())if(m!==g&&!can(m,g,roles[i])){
     const type=info(m);
-    let why=m.name+' 不能作为'+(roles[i]||'该角色')+'加入'+g.name;
+    let why=memberTitle(m)+' 不能作为'+(roles[i]||'该角色')+'加入'+memberTitle(g);
     if(type.id==='Cato-Sicarius')why+='（'+(hasCalgar?'有卡尔加时须占辅助位':'无卡尔加时须占领导位')+'）';
     else if(roles[i]==='领导'&&type.must)why+='，此单位须占辅助位';
     bad.push(why)
@@ -109,7 +110,7 @@ export function formationContext(db,r){
    if(i===to)continue;
    const combined=[...unit.members,m],roles=assign(combined);
    if(!roles)continue;
-   const role=roles.at(-1),label=unit.members.map(v=>v.name).join('＋');
+   const role=roles.at(-1),label=unit.members.map(memberTitle).join('＋');
    const action=role==='护卫'?'担任护卫':role==='辅助'?'作为辅助':'作为领导';
    choices.push({to,old,roles,role,text:action+' · '+(to+1)+' '+label})
   }

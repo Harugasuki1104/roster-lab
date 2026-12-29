@@ -1,3 +1,4 @@
+import {modelTitle,showWeapon,profileTitle,dual} from './labels-zh.mjs';
 import {grantProfile,equipmentNote} from './equipment-effects.mjs';
 import {krakstormGroup} from './weapon-count.mjs';
 import {pairNote,salvo} from './count-view.mjs';
@@ -10,12 +11,12 @@ function weapon(kit,k,n,raw,pickable=true){
  const w=kit.index.get(k),c=kit.c,idx=w?.indices||[],first=raw?.g;
  if(!w)return '';
  const arr=idx.filter(i=>idx.some(j=>j!==i&&(c.weapons[i].range==='Melee')===(c.weapons[j].range==='Melee')));
- const toggle=pickable&&raw&&arr.length?sel('pick:'+raw.i,[[-1,'自动选档'],...arr.map(i=>[i,c.weapons[i].name+'　'+profileText(c.weapons[i])])],first.pick??-1,'class="mode-choice" aria-label="'+h(w.name)+'的攻击档位"'):'';
+ const toggle=pickable&&raw&&arr.length?sel('pick:'+raw.i,[[-1,'自动选档'],...arr.map(i=>[i,dual(profileTitle(c.weapons[i].name,c),c.weapons[i].name)+'　'+profileText(c.weapons[i])])],first.pick??-1,'class="mode-choice" aria-label="'+h(w.name)+'的攻击档位"'):'';
  const pair=pickable&&n===1&&krakstormGroup(c,idx);
  const grant=grantProfile(c,k),note=equipmentNote(c,k);
- const label=pair?'穿甲风暴雷':first?.name||w.name;
+ const label=pair?'穿甲风暴雷':showWeapon(first?.name||w.name,c);
  return `<div class="equipped" data-item="${h(k)}"><div class="item-label"><span class="copies">${pair?2:n} ×</span><strong>${h(label)}</strong>${label!==w.en?'<small>'+h(w.en)+'</small>':''}
- ${grant?badge('附带武器 · '+grant.name):note?badge(note):!idx.length?badge('非攻击装备'):''}${toggle}${first?.charge?'<b class="fee">+'+first.charge+' 分 / 件</b>':''}</div>
+ ${grant?badge('附带武器 · '+dual(profileTitle(grant.name,c),grant.name)):note?badge(note):!idx.length?badge('非攻击装备'):''}${toggle}${first?.charge?'<b class="fee">+'+first.charge+' 分 / 件</b>':''}</div>
  ${pair?pairNote():pickable?salvo(c,idx,n):''}${grant?profileRows({weapons:[grant]},[0]):profileRows(c,idx,first?.pick)}</div>`
 }
 function combatRows(kit,items,mapped=new Map()){
@@ -55,7 +56,7 @@ function broken(db,m,fit){
  return `<div class="fixbox"><b>配装待核对</b>　可保留草稿，修正后再计算攻防。
  ${repairs.length?'<p>以下方案均符合当前配装规则，点击后确认修改。</p>':''}
  ${repairs.map((a,i)=>`<div class="repair"><div class="flex"><strong>${h(a.label)}</strong>${btn('kitfix','采用此方案',i,'push')}</div>${combatRows(kit,a.more)}</div>`).join('')}
- </div><div class="cohort"><div class="cohort-head">当前记录　·　${h(m.models.map(p=>p.count+' × '+p.name).join('、'))}</div>${raw}</div>`
+ </div><div class="cohort"><div class="cohort-head">当前记录　·　${h(m.models.map(p=>p.count+' × '+modelTitle(p.name)).join('、'))}</div>${raw}</div>`
 }
 export function kitPanel(db,m){
  const fit=fitMember(db,m),{kit,plan:p}=fit,c=kit?.c;

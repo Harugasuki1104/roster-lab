@@ -1,3 +1,4 @@
+import {memberTitle} from './labels-zh.mjs';
 import {joinCandidates} from './join-candidates.mjs';
 import {h,btn,sel,badge} from './html.mjs';
 import {conditionText,capOf,marksFor,promotion,mandatoryFor} from './upgrades.mjs';
@@ -28,11 +29,11 @@ export function joinGuide(st,m,j){
  const cols=[['可加入的护卫',guards],['可担任领导',lead],['可担任辅助',help]].filter(([,xs])=>xs.length);
  const candidates=joinCandidates(db,r,i,'',summary);
  const peers=r.units[i].members;
- const state=peers.map(x=>h(x.name)+' · '+h(x.role||(ctx.info(x).must?'待入队':'独立'))).join('　');
+ const state=peers.map(x=>h(memberTitle(x))+' · '+h(x.role||(ctx.info(x).must?'待入队':'独立'))).join('　');
  return `<p class="join-state">${state}</p>
  <p>领导和辅助分开占位。一般每支护卫可同时有一位领导和一位辅助，辅助必须有护卫。整队共用一个强化或升级名额。</p>
  <h3>当前可执行</h3>${options.length?options.map(x=>btn('joinapply',h(x.text),x.to,'move-line')).join(''):'<p>当前没有符合条件的空位。请检查护卫、已有分工和强化。辅助可以直接转队，不能拆成独立单位。</p>'}
- ${candidates.length?'<h3>新增并联合</h3><p>向这支队伍添加新成员，按默认配装计分。转移现有成员请用上方操作。</p><div class="recruits">'+candidates.map(x=>btn('recruit','<span>'+h(x.entry.label)+'<small>'+h(x.role)+(x.entry.ally?' · 联军':'')+'</small></span><strong>＋'+x.delta+' 分</strong>',x.entry.pid,'reinforce')).join('')+'</div>':''}
+ ${candidates.length?'<h3>新增并联合</h3><p>向这支队伍添加新成员，按默认配装计分。转移现有成员请用上方操作。</p><div class="recruits">'+candidates.map(x=>btn('recruit','<span>'+h(x.entry.label)+'<small>'+h(x.role)+(x.entry.en!==x.entry.label?' · '+h(x.entry.en):'')+(x.entry.ally?' · 联军':'')+'</small></span><strong>＋'+x.delta+' 分</strong>',x.entry.pid,'reinforce')).join('')+'</div>':''}
  <h3>当前阵营的联合名单</h3><p>按当前战团、已选团策及联军路径筛选，实际可用名额以上方为准。</p>
  ${cols.map(([t,xs])=>'<div class="join-choice"><b>'+t+'</b><div>'+uniq(xs).map(badge).join(' ')+'</div></div>').join('')||'<p>当前阵营没有可与此单位联合的对象。运输载具搭载乘员不占联合位。</p>'}`
 }

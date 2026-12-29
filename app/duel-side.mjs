@@ -1,3 +1,4 @@
+import {searchable,memberTitle} from './labels-zh.mjs';
 import {createMember,count,norm} from './catalog.mjs';
 import {empty,inspect} from './roster.mjs';
 import {refreshCosts} from './snapshot.mjs';
@@ -32,7 +33,7 @@ export function allChoices(db){
   const list=[];
   for(const u of db.units(faction)){
    if(!u.cardId||u.legends)continue;
-   const item={faction,u,name:u.label,tip:u.en,find:norm([u.name,u.label,u.en].join(' ')),fee:u.costs[0]?.points};
+   const item={faction,u,name:u.label,tip:u.en,find:norm(searchable(u)),fee:u.costs[0]?.points};
    list.push(item);if(!unique.has(u.cardId))unique.set(u.cardId,item)
   }
   if(list.length)map.set(faction,list)
@@ -42,7 +43,7 @@ export function allChoices(db){
 export function joinChoices(db,side){
  if(!side.r)return [];
  return joinCandidates(db,side.r,0).map(({entry:u,role,delta})=>({
-  u,name:u.label,tip:u.en,faction:side.r.faction,find:norm([u.name,u.label,u.en].join(' ')),role,fee:delta
+  u,name:u.label,tip:u.en,faction:side.r.faction,find:norm(searchable(u)),role,fee:delta
  }))
 }
 export function joined(db,side,pid){
@@ -113,7 +114,7 @@ export function planDuel(db,sides,state,mount){
 }
 export function savedChoices(rosters){
  return rosters.flatMap((r,i)=>r.units.map((u,j)=>{
-  const name=u.members.map(m=>m.name).join(' ＋ '),n=u.members.reduce((a,m)=>a+count(m.models),0);
-  return {i,j,name,faction:r.faction,tip:r.name+' · '+n+' 模型',find:norm([r.name,r.faction,name].join(' '))}
+  const name=u.members.map(memberTitle).join(' ＋ '),n=u.members.reduce((a,m)=>a+count(m.models),0);
+  return {i,j,name,faction:r.faction,tip:r.name+' · '+n+' 模型',find:norm([r.name,r.faction,name,...u.members.flatMap(m=>[m.name,m.cardId])].join(' '))}
  }))
 }

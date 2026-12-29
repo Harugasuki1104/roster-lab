@@ -114,3 +114,12 @@ header{background:#122e38;color:white}.top{height:70px;gap:28px}.top button{back
  .paired-count summary{font-size:12px;line-height:22px}
  .paired-count summary span{display:block;margin:0 0 0 14px}
 }
+
+/* English spellings stay visible next to the local names at narrow widths. */
+.unit-keywords{line-height:1.6;overflow-wrap:anywhere}
+.unit-keywords small,.original-term,.trait-label{display:block;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.unit-keywords small,.original-term{color:#566f7a}
+.trait-label{color:#14675d}
+.weapon-stat .reach,.item-label small,.pk-gun>div:first-child,.pk-choice small{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.pk-gun>div:first-child{max-width:100%}
+.pk-gun .pk-weapon-en{font-size:12px;color:#56717b}

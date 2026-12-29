@@ -1,3 +1,4 @@
+import {unitTitle,alternateNames,modelTitle,gearTitle,indexNames} from './labels-zh.mjs';
 import {supportTurret} from './equipment-effects.mjs';
 import {newEquipment} from './weapon-count.mjs';
 import {expandAliases} from './gear-zh.mjs';
@@ -9,7 +10,9 @@ export function simple(s){return s.replace(/[（(].*$/,'').trim()}
 export function number(s){return parseInt(s,10)||0}
 export function count(items){return items.reduce((n,x)=>n+x.count,0)}
 export function uniq(xs,key=x=>x){return [...new Map(xs.map(x=>[key(x),x])).values()]}
-export function catalog({points,cards,aliases,links={}}){
+export function catalog({id,points,cards,aliases,links={},kits={}}){
+ const localize=id==='community-40kdc-11';
+ if(localize)cards=cards.map(repairLegacyAnti);
  aliases=expandAliases(aliases);
  const card=new Map(cards.map(c=>[c.id,c])),byEn=new Map(),names=new Map(),byId=new Map(),wp=new Map();
  for(const [k,v] of Object.entries(aliases.units))if(!names.has(v))names.set(v,k);
@@ -31,6 +34,12 @@ export function catalog({points,cards,aliases,links={}}){
   const c=card.get(links[u.id])||cs.find(c=>c.factionKeywords.some(k=>norm(k)===norm(f.en)))||card.get(aliases.units[f.name+u.name])||card.get(aliases.units[u.name])||cs.find(c=>c.faction===f.id)||cs.find(c=>c.faction===aliases.factions[f.name])||(cs.length===1?cs[0]:null);
   const gear=u.gear.map(g=>/^1\s+/.test(g.en)?{...g,en:g.en.replace(/^1\s+/,''),name:g.name.replace(/^1\s+/,'')}:g);
   const entry={...u,gear,fid:f.id,pid:f.id+':'+u.id,cardId:c?.id||'',label:names.get(c?.id)||u.name};
+  if(localize&&c){
+   const zh=unitTitle(u.en);
+   if(zh!==u.en&&norm(entry.label)===norm(u.en))entry.label=zh;
+   entry.alt=uniq([zh,...alternateNames(u.en)]).filter(v=>v&&v!==entry.label&&v!==entry.en);
+   entry.gear=gear.map(e=>norm(e.name)===norm(e.en)?{...e,name:gearTitle(e.en,c)}:e)
+  }
   all.push(entry);byId.set(entry.pid,entry)
  }
  // 同一价格表中的中文译名偶尔相同。保留官方 name，区分选择器与文本导出使用的 label。
@@ -51,6 +60,14 @@ export function catalog({points,cards,aliases,links={}}){
   const table=pricedWeapons[u.cardId]??=Object.create(null);
   const names=table[e.name]??=[];
   if(!names.includes(e.en))names.push(e.en)
+ }
+ if(localize){
+  const indexed=new Set();
+  for(const u of all){
+   if(!u.cardId||indexed.has(u.cardId))continue;
+   indexed.add(u.cardId);
+   indexNames(card.get(u.cardId),u,kits[u.cardId]?.aux,wp,pricedWeapons[u.cardId]??=Object.create(null))
+  }
  }
  aliases={...aliases,pricedWeapons};
  const ruleContext={all,card,factions},cache=new Map();
@@ -81,7 +98,7 @@ export function catalog({points,cards,aliases,links={}}){
  }
  function resolve(name,u,cardId,dets=[],items=[]){
   const target=norm(u);
-  const match=entry=>cardId?entry.cardId===cardId:aliases.units[u]===entry.cardId||[entry.name,entry.en,entry.label].some(x=>norm(x)===target);
+  const match=entry=>cardId?entry.cardId===cardId:aliases.units[u]===entry.cardId||[entry.name,entry.en,entry.label,...(entry.alt||[])].some(x=>norm(x)===target);
   for(const pool of [units(name,dets),allies(name,dets),all]){
    const hits=pool.filter(match);
    if(!hits.length)continue;
@@ -91,7 +108,21 @@ export function catalog({points,cards,aliases,links={}}){
    return chosen?hits.find(e=>e.cardId===chosen.id):undefined
   }
  }
- return {points,cards,aliases,card,all,allies,allNames,byId,names,wp,units,detachments,resolve,factions,available,families}
+ return {points,cards,aliases,localize,card,all,allies,allNames,byId,names,wp,units,detachments,resolve,factions,available,families}
+}
+// Older cached community conversions lost the excluded target list on these
+// three profiles. Fix the exact broken tags without touching the saved object.
+function repairLegacyAnti(c){
+ const names={'space-marines/Captain-Titus':['Master-crafted Chainsword'],'aeldari/Stonesinger':['Stone Stave','Venomcrest Spit']};
+ if(!Object.hasOwn(names,c.id)||!/^40kdc-data 1[.]6[.][23]$/.test(c.source))return c;
+ let changed=false;
+ const weapons=c.weapons.map(w=>{
+  if(!names[c.id].includes(w.name)||!w.traits?.some(t=>/^Anti-undefined [23]\+$/.test(t)))return w;
+  changed=true;
+  const traits=w.traits.map(t=>t.replace(/^Anti-undefined /,'Anti-Non-Monster/Vehicle '));
+  return {...w,traits,name_traits:[w.name,...traits].join(' ')}
+ });
+ return changed?{...c,weapons}:c
 }
 export function profiles(card){
  const out=new Map(),declared=new Set((card?.equipment||[]).map(e=>norm(e.name)));
@@ -109,7 +140,8 @@ export function profiles(card){
  return [...out.values()]
 }
 export function findProfile(card,name){
- const k=norm(name),profile=card?.composition?.find(p=>norm(p.name)===k)?.profile;
+ const k=norm(name),roles=card?.composition||[],matches=roles.filter(p=>norm(modelTitle(p.name))===k);
+ const profile=(roles.find(p=>norm(p.name)===k)||(matches.length===1?matches[0]:null))?.profile;
  if(profile!=null)return profile;
  return Math.max(0,(card?.profiles||[]).findIndex(p=>p.name&&p.name.split(',').some(x=>norm(x)===k)))
 }
@@ -123,11 +155,12 @@ export function defaults(db,m){
   const translated=db.wp.get(norm(e.name)),candidates=db.aliases.weapons[translated]||[];
   const ambiguous=candidates.length>1&&ws.filter(w=>candidates.some(n=>norm(n)===w.key)).length>1;
   const exact=ambiguous?Object.entries(db.aliases.weapons).find(([,v])=>v.length===1&&norm(v[0])===norm(e.name))?.[0]:translated;
-  const name=exact||charge?.name||match?.name||e.name;
+  const label=db.localize?gearTitle(e.name,c):e.name;
+  const name=label!==e.name?label:exact||charge?.name||match?.name||e.name;
   gear.push(newEquipment(c,{name,count:e.fixed?e.n:people*e.n,carrier:e.carrier==='*'?'':e.carrier,charge:c.anchor==='Gladiator-Valiant-1'&&norm(e.name)==='multimelta'?0:charge?.points||0,indices:match?.indices||[],unknown:!match&&!e.auxiliary&&!charge&&!db.aliases.auxiliary.includes(name)&&!c.wargearAbilities?.some(k=>norm(simple(k))===norm(e.name))}))
  }
  const turret=supportTurret(c);
- if(turret)gear.push({name:turret.name,indices:[c.weapons.indexOf(turret)],count:1,carrier:c.composition[0].name,charge:0,unknown:false});
+ if(turret)gear.push({name:db.localize?gearTitle(turret.name,c):turret.name,indices:[c.weapons.indexOf(turret)],count:1,carrier:c.composition[0].name,charge:0,unknown:false});
  return gear
 }
 export function createMember(db,u){

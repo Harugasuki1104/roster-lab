@@ -242,3 +242,5 @@ dialog[data-panel=duelPicker] .body{overflow:hidden;padding-bottom:0;display:fle
  .pk-picker .pk-search input[type=search]{min-height:34px;height:34px}
  .pk-picker .pk-search{min-height:34px}
 }
+
+.pk-widen{background:#e5f3ef;border-color:#bad9d3;color:#075f54;font-size:14px;line-height:1.4;white-space:normal;min-height:42px}

@@ -1,3 +1,4 @@
+import {inchGrid} from './map-dimensions.mjs';
 // Navigation and deployment geometry. Only this edition has been checked against pp. 7–53.
 export const guideFile = {
  date:'2026-12-09', version:'2026.12',
@@ -30,10 +31,13 @@ const tall=new Set([12,15,16,31,33,39,43,45,51]);
 const wide=new Set([42,44]);
 const compact=new Set([10,11,14,17,19,20,23,26,27,32,35,40,41,47,53]);
 export function guideCrop(page){
- if(wide.has(page))return [74,246,522,775];
- if(tall.has(page))return [119,247,477,775];
- if(compact.has(page))return [119,247,477,671];
- return [104,252,491,765]
+ // Tight board bounds at the five different print scales, with a narrow
+ // margin for the edge rules. Full-page view retains the outer legends.
+ if(page===44)return [100,245,496,777];
+ if(page===42)return [102,244,494,774];
+ if(tall.has(page))return [120,268,476,750];
+ if(compact.has(page))return [141,244,455,670];
+ return [124,274,472,744]
 }
 export const zones={
  s:{name:'短边阶梯',shape:'M0 0H44V12H22V20H0Z',note:'从短边量入 20″ 和 12″，在 22″ 中线分段。',axis:'短',label:[11,8]},
@@ -53,12 +57,11 @@ export function battlefield(left,right,variant=0){
 }
 export function schematic(style,angle=0){
  const {shape,label:[x,y],axis}=zones[style];
- const lines=(len,pos)=>Array.from({length:Math.floor((len-1)/4)},(_,i)=>pos((i+1)*4)).join('');
  const rect=axis==='长'?'M-1 0V60':'M0 -1H44';
  const side=(turn,color)=>`<g transform="rotate(${turn} 22 30)" fill="${color}"><path d="${shape}" fill-opacity=".19" stroke="${color}" stroke-width=".24"/><path d="${rect}" stroke="${color}" stroke-width="1"/></g>`;
  const label=(x,y,bg,t)=>`<g transform="translate(${x} ${y}) rotate(${-angle})"><circle r="3.05" fill="${bg}"/><text y=".93" font-size="2.7" fill="white" text-anchor="middle" font-weight="bold">${t}</text></g>`;
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 50 66" role="img" aria-label="${zones[style].name}部署区示意，实际地形见手册"><rect width="44" height="60" stroke="#829698" stroke-width=".25" fill="white"/>
- <path d="${lines(44,n=>'M'+n+' 0v60')}${lines(60,n=>'M0 '+n+'h44')}" stroke="#dfebe9" stroke-width=".18"/>
+ ${inchGrid(angle)}
  <path d="M22 0V60M0 30H44" stroke="#92a9a7" stroke-width=".24" stroke-dasharray="1 1"/>
  ${side(0,'#b03e43')}${side(180,'#266391')}${label(x,y,'#a72f3a','攻')}${label(44-x,60-y,'#265888','守')}
  <circle cx="22" cy="30" r=".56" fill="#496461"/></svg>`

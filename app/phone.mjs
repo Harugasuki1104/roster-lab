@@ -1,3 +1,4 @@
+import {memberTitle} from './labels-zh.mjs';
 import {h,btn} from './html.mjs';
 
 // Keep the editor and its data shared. Only the narrow layout separates list and detail.
@@ -27,7 +28,7 @@ export function editNav(st,u){
  <div><strong>${h(r.name)}</strong><small>${a.total} / ${r.limit} 分</small></div>
  ${phoneButton('unittools','单位操作','more','','symbol')}
  </div>
- <div class="phone member-tabs" ${u.members.length<2?'hidden':''}>${u.members.map((m,k)=>`<button data-a="member" data-v="${k}" aria-pressed="${j===k}"><small>${h(m.role||'成员')}</small><b>${h(m.name)}</b></button>`).join('')}</div>
+ <div class="phone member-tabs" ${u.members.length<2?'hidden':''}>${u.members.map((m,k)=>`<button data-a="member" data-v="${k}" aria-pressed="${j===k}"><small>${h(m.role||'成员')}</small><b>${h(memberTitle(m))}</b></button>`).join('')}</div>
  <div class="phone unitnav">
  ${phoneButton('unit','上一个','left',i-1,'',!i)}
  <span>${i+1} / ${n}</span>
@@ -40,7 +41,7 @@ export function unitTools(st){
  return `<div class="tools"><strong>整队　·　${st.summary.lines[i].points} 分</strong>
  <div class="flex"><button data-a="up" ${i?'':'disabled'}>上移</button><button data-a="down" ${i+1<r.units.length?'':'disabled'}>下移</button></div>
  ${btn('duplicate','复制单位')+btn('del','删除整队','','danger')}
- <strong>${h(m.name)}</strong><div data-m="${j}" class="tools member-tools">
+ <strong>${h(memberTitle(m))}</strong><div data-m="${j}" class="tools member-tools">
  ${btn('rebind','重新绑定数据卡',j)}
  ${u.members.length>1?btn('removeM','移除此成员',j,'danger'):''}
  </div></div>`

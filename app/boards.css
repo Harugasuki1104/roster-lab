@@ -187,3 +187,31 @@ html:has(.bg-enlarge[open]){overflow:hidden}
  .bg-enlarge .map-dimension small{display:none}
  .bg-enlarge .map-dimension>div{margin:0;font-size:12px}
 }
+
+.bg-guide .map-instruction{display:inline-block;line-height:1.65}
+.bg-guide .map-instruction b{color:var(--teal)}
+.bg-guide .dim-tip{margin-inline-start:.8em;font-size:inherit;display:inline-block}
+.bg-enlarge .map-instruction b{color:#9fe8d9}
+@media(max-width:540px){
+ .bg-guide .dim-tip{display:block;margin:0}
+ .bg-guide .bg-enlarge .dim-tip{display:none}
+}
+
+/* The fixed-size viewer reserves its own row for downloads and errors. */
+.bg-enlarge .bg-board{grid-template-rows:auto auto minmax(0,1fr) auto}
+.bg-transfer{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px;border-radius:7px;line-height:1.5;padding:7px 10px;background:#e7f4f1;color:#175e56;font-size:13px}
+.bg-transfer.error{background:#fff2e6;color:#853816}
+.bg-transfer.error a{white-space:nowrap;font-weight:700}
+.bg-board.bg-drop .bg-window{outline:3px dashed #087461;outline-offset:-4px}
+.bg-transfer button{min-height:34px;flex:none;padding:3px 9px}
+.bg-transfer.tip{font-size:12px;padding-block:4px}
+.bg-enlarge .bg-transfer.tip{display:none}
+.bg-tools button[data-map=view-map][title]{background:#113c46;color:#fff;border-color:#113c46}
+.bg-guide .bg-board [data-bg=transfer]{min-width:0}
+.bg-guide .bg-stage[data-kind=map]{background:#fff}
+.bg-guide .bg-enlarge .bg-stage[data-kind=map]{background:#112933}
+@media(max-width:540px){
+ .bg-guide .bg-tools .bg-view-choices{flex-wrap:wrap;row-gap:5px}
+ .bg-guide .bg-tools .bg-view-choices button{font-size:12px;padding:3px 5px;min-height:39px;flex:1 0 max-content}
+ .bg-transfer.tip{padding:4px 6px;font-size:11px}
+}

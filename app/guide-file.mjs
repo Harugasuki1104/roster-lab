@@ -1,3 +1,4 @@
+import {inAndroid} from './android.mjs';
 import {guideFile,guideCrop} from './battlefields.mjs';
 
 // This store is independent of the roster vault and all backup / export operations.
@@ -96,4 +97,33 @@ export function viewportReader(){
  }
  function clear(){cancel();lastPage?.cleanup();lastPage=null}
  return {draw,clear,cancel}
+}
+
+/** An explicit tap reads the fixed publisher URL. The document is checked by
+ * verifyGuide before rendering and is never embedded into a portable page. */
+export async function fetchGuide(signal,progress=()=>{},request=fetch,android=inAndroid()){
+ const response=await request(android?'/roster/event-companion.pdf':guideFile.url,{
+  // Use a single, bounded byte range on the publisher's CDN. A full 200 response
+  // is also fine. Both paths must pass the exact length and digest checks.
+  headers:android?{}:{Range:'bytes=0-'+(guideFile.bytes-1)},
+  method:'GET',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal
+ });
+ if(![200,206].includes(response.status)||response.redirected||!response.body)throw Error('手册暂时不可用');
+ const length=response.headers?.get('Content-Length');
+ if(length!==null&&length!==undefined&&Number(length)!==guideFile.bytes)throw Error('手册版本变化');
+ const reader=response.body.getReader(),result=new Uint8Array(guideFile.bytes);
+ let offset=0,last=-1;
+ try{
+  while(true){
+   signal?.throwIfAborted?.();
+   const {value,done}=await reader.read();
+   if(done)break;
+   if(offset+value.length>result.length)throw Error('手册体积异常');
+   result.set(value,offset);offset+=value.length;
+   const pc=Math.floor(100*offset/result.length);
+   if(pc!==last){progress(pc);last=pc}
+  }
+  if(offset!==result.length)throw Error('手册下载不完整');
+  return new Blob([result],{type:'application/pdf'})
+ }finally{reader.cancel().catch(()=>{})}
 }

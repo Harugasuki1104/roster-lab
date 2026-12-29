@@ -1,6 +1,7 @@
 // A Black Library equipment count and a rules-profile count can differ.
 // This is an explicit card + profile + edition match, never a plural-name heuristic.
 // The rules card remains 1 group at A2. See the links in count-view.mjs.
+import {showWeapon} from './labels-zh.mjs';
 export function krakstormGroup(card,indices){
  if(card?.id!=='space-marines/Storm-Speeder-Hammerstrike'||indices?.length!==1)return false;
  const w=card.weapons[indices[0]];
@@ -8,7 +9,7 @@ export function krakstormGroup(card,indices){
    card.equipment?.some(e=>e.name===w.name&&e.carrier==='*'&&e.n===1)
 }
 function listedPair(card,g){
- return g.name==='穿甲风暴雷'&&!g.unknown&&!g.manualAux&&!g.charge&&krakstormGroup(card,g.indices)
+ return (g.name==='穿甲风暴雷'||/^Krakstorm Grenade Launchers$/i.test(g.name))&&!g.unknown&&!g.manualAux&&!g.charge&&krakstormGroup(card,g.indices)
 }
 // Use on new records only. Pasted text and earlier JSON retain their own notation.
 export function newEquipment(card,g){
@@ -23,7 +24,7 @@ export function describeLine(card,g){
  if(krakstormGroup(card,g.indices)&&profileCopies(card,g)===1){
   return '2×穿甲风暴雷（1 组，合计 2 发）'
  }
- return g.count+'×'+g.name
+ return g.count+'×'+showWeapon(g.name,card)
 }
 // Repair only the obsolete note and unit of measure on the old bundled example.
 // Never regenerate a roster from its source, which would discard later edits.

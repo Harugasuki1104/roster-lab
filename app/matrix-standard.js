@@ -1,5 +1,5 @@
 // Default rule hooks. Add special interactions in matrix-rules.js.
-function closeGun(w){return !!(w.close||w.slot==='pistol'||/手枪|\bpistol\b/i.test(w.name))}
+function closeGun(w){return !!(w.close||w.slot==='pistol'||/手枪|\bpistol\b/i.test(w.en||w.name))}
 function mixedGuns(a,w){
  return w.r>0&&!a.vehicle&&!a.monster&&a.weapons.some(x=>x.r>0&&(x.carrier||'')===(w.carrier||'')&&closeGun(x)!==closeGun(w))
 }

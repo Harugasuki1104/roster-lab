@@ -2,6 +2,7 @@ import {h,options,warnings} from './html.mjs';
 import {inspect} from './roster.mjs';
 import {marksFor,promotion} from './upgrades.mjs';
 import {kitPanel,swapPanel} from './kit-view.mjs';
+import {memberTitle} from './labels-zh.mjs';
 import {fitMember,roleLabel} from './kit-fit.mjs';
 import {cohorts,editsFor} from './kit-edit.mjs';
 import {duelSide,gearChange,detReason,changeDet} from './duel-side.mjs';
@@ -32,7 +33,7 @@ export function duelKit({db,dlg,modal,close},accept){
  }
  function display(scroll=null){
   const {r,j}=session,m=current(),q=inspect(db,r),fit=fitMember(db,m);
-  const tabs=team().members.map((m,i)=>b('member',(m.role?m.role+' · ':'')+m.name,i,i===j?'chosen':'')).join('');
+  const tabs=team().members.map((m,i)=>b('member',(m.role?m.role+' · ':'')+memberTitle(m),i,i===j?'chosen':'')).join('');
   session.swap=null;
   const inside=`<div class="pk-gear">${dets(r)}
   <div class="pk-membertabs">${tabs}</div>${enhancements(r,m)}

@@ -10,6 +10,7 @@ import {moveMember,formationContext,fixRoles} from './formation.mjs';
 import {joinGuide,enhancementGuide} from './formation-view.mjs';
 import {syncMandatory,mandatoryFor,promotion,marksFor} from './upgrades.mjs';
 import {swapPanel} from './kit-view.mjs';
+import {memberTitle} from './labels-zh.mjs';
 import {fitMember,roleLabel} from './kit-fit.mjs';
 import {cohorts,editsFor,applyChange,writePlan,resetPlan,resized,repairOptions,matchLine,inventory,changeText} from './kit-edit.mjs';
 import {sourceProgress,sourceCurrent,sourceFailure} from './source-panel.mjs';
@@ -279,7 +280,7 @@ export async function start(data,source,shell,mountMatrix){
     try{temp=fromText(db,$('pasted').value);const q=inspect(db,temp),miss=[...q.fits.values()].filter(x=>!x.ok).length;
     modal('preview','导入预览',`<h2>${h(temp.name)}</h2><p>${h(temp.faction)}　·　${temp.units.length} 单位　·　${q.models} 模型　·　原表 ${temp.declared} 分，现计 ${q.total} 分</p>
     <p>${temp.recoveredIndent?'已恢复 '+temp.recoveredIndent+' 个成员的模型分组　·　':''}${q.fits.size-miss} / ${q.fits.size} 项配装已通过　${miss?'· '+miss+' 项需核对，保存后可修正':'· 配装完整'}</p>
-    ${warnings([...temp.warnings,...q.issues])}${temp.units.map((u,i)=>`<div class="line"><b>${h(u.members.map(m=>m.name).join(' ＋ '))}</b><span>${q.lines[i].points} 分</span></div>${warnings(q.lines[i].warnings)}`).join('')}`,btn('revise','返回原文')+btn('accept',miss?'保存草稿并校对':'保存军表','','primary'))}
+    ${warnings([...temp.warnings,...q.issues])}${temp.units.map((u,i)=>`<div class="line"><b>${h(u.members.map(memberTitle).join(' ＋ '))}</b><span>${q.lines[i].points} 分</span></div>${warnings(q.lines[i].warnings)}`).join('')}`,btn('revise','返回原文')+btn('accept',miss?'保存草稿并校对':'保存军表','','primary'))}
     catch(e){$('importerr').innerHTML=warnings([e.message])}return
    }
    case 'revise':document.querySelector('[data-a="import"]').click();$('pasted').value=temp.source;return;
@@ -351,7 +352,7 @@ export async function start(data,source,shell,mountMatrix){
     }else focusUnit(r.units.push({members:[item]})-1);
     close();edit(true);revealUnit();return
    }
-   case 'card':modal('card',h(m.name),cardView(db,db.byId.get(m.pid),m.cardId));return;
+   case 'card':modal('card',h(memberTitle(m)),cardView(db,db.byId.get(m.pid),m.cardId));return;
    case 'ref':
     st.ref=v;st.focus='card';
     if(phone.compact)render('db',true);
@@ -387,11 +388,11 @@ export async function start(data,source,shell,mountMatrix){
     break
    }
    case 'resolve':m.notes=[];m.checkGear=false;break;
-   case 'joins':whoJoined=j;modal('joins',h(m.name)+' · 联合名单',joinGuide(st,m,j),btn('close','关闭'));return;
+   case 'joins':whoJoined=j;modal('joins',h(memberTitle(m))+' · 联合名单',joinGuide(st,m,j),btn('close','关闭'));return;
    case 'recruit':if(dialogName==='joins'){addAndJoin(db,r,st.i,v);close();if(phone.compact)st.j=r.units[st.i].members.length-1;edit(phone.compact);toast('已添加成员并按名单联合')}return;
    case 'joinapply':if(dialogName==='joins')relocate(whoJoined,i);return;
    case 'fixroles':fixRoles(db,r,st.i);break;
-   case 'eligibility':modal('eligibility',h(m.name)+' · 强化条件',enhancementGuide(st,m),btn('close','关闭'));return;
+   case 'eligibility':modal('eligibility',h(memberTitle(m))+' · 强化条件',enhancementGuide(st,m),btn('close','关闭'));return;
    case 'kitswap':{
     const fit=fitMember(db,m);if(!fit.ok)return;
     const group=cohorts(fit.plan).find(g=>g.idx===i),actions=editsFor(fit.plan,group);
@@ -407,7 +408,7 @@ export async function start(data,source,shell,mountMatrix){
    }
    case 'kitfix':{
     const action=repairOptions(db,m)[i];
-    if(!action||!confirm('确认修改「'+m.name+'」？\n'+action.label+'\n导入原文会保留。'))return;
+    if(!action||!confirm('确认修改「'+memberTitle(m)+'」？\n'+action.label+'\n导入原文会保留。'))return;
     refit(m,action.plan);return
    }
    case 'resetgear':{

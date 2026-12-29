@@ -1,6 +1,7 @@
 import {newEquipment,profileCopies,krakstormGroup} from './weapon-count.mjs';
 import {resolveWeapon} from './importer.mjs';
 import {findProfile,count} from './catalog.mjs';
+import {modelTitle} from './labels-zh.mjs';
 import {fitMember,gearKeys,roleLabel} from './kit-fit.mjs';
 import {substitutesUniform,sum,bag,labels,encodePicks,defaultsFor,legalRoles,variantsFor,validatePlan,getKit,chargeFor} from './kit-rules.mjs';
 
@@ -231,7 +232,7 @@ export function repairOptions(db,m){
    if(g.carrier&&m.models.length>1){
     for(const [j,model]of m.models.entries()){
      if(g.bin===j||!model.count)continue;
-     add(original.map((x,n)=>n===i?{...g,carrier:model.name,bin:j}:x),'将'+g.name+'交给 '+model.name)
+     add(original.map((x,n)=>n===i?{...g,carrier:model.name,bin:j}:x),'将'+g.name+'交给 '+modelTitle(model.name))
     }
    }
    for(const k of xkeys){

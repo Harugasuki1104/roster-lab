@@ -2,6 +2,7 @@ import {effectsOnModel} from './equipment-effects.mjs';
 import {gainsBattleline} from './muster.mjs';
 import {describeLine} from './weapon-count.mjs';
 import {coverage} from './coverage.mjs';
+import {memberTitle,showWeapon} from './labels-zh.mjs';
 import {chapterChecks} from './chapters.mjs';
 import {number,norm,count,uniq} from './catalog.mjs';
 import {inspect} from './roster.mjs';
@@ -17,7 +18,7 @@ export function compileSide(db,r,side){
  for(const issue of [...chapterChecks(db,r),...q.allies.bad,...q.upgrades.issues])say(errors,issue);
  if(!r.units.length)say(errors,'军表为空');
  for(const [i,group] of r.units.entries()){
-  const ms=group.members.slice().sort((a,b)=>rank(a)-rank(b)),cs=ms.map(m=>db.card.get(m.cardId)),long=ms.map(m=>m.name).join(' ＋ '),title=ms.map(m=>shortName(m.name)).join('＋');
+  const ms=group.members.slice().sort((a,b)=>rank(a)-rank(b)),cs=ms.map(m=>db.card.get(m.cardId)),long=ms.map(memberTitle).join(' ＋ '),title=ms.map(m=>shortName(memberTitle(m))).join('＋');
   const id=side+(i+1),sn=(seen.get(title)||0)+1;seen.set(title,sn);
   const err=s=>say(errors,long+' · '+s),warn=s=>say(messages,long+' · '+s);
   if(cs.some(c=>!c)){err('缺少数据卡，在编辑器中重新绑定');continue}
@@ -25,7 +26,7 @@ export function compileSide(db,r,side){
   if(cs.some(c=>c.priceWarning))warn('该单位分数需对照正式价目表复核');
   const guard=cs[0],last=cs.at(-1),leader=ms.length>1&&count(ms.at(-1).models)===1;
   const u={id,side,short:clean(title+(sn>1?' '+sn:'')),long:clean(long),points:q.lines[i].points,models:[],weapons:[],links:cs.map(c=>c.url).filter(Boolean),anchors:cs.map(c=>c.anchor),det:r.det,upgrade:ms.flatMap(m=>m.upgrades.map(e=>e.name)),tags:uniq(cs.flatMap(c=>c.abilities)),t:0,leaderT:0,
-   loadout:ms.map((m,k)=>m.name+(m.patron?' · '+m.patron:'')+'　'+m.gear.map(g=>describeLine(cs[k],g)).join('、')+(m.upgrades.length?'　强化 '+m.upgrades.map(e=>e.name).join('、'):'')).join('\n')};
+   loadout:ms.map((m,k)=>memberTitle(m)+(m.patron?' · '+m.patron:'')+'　'+m.gear.map(g=>describeLine(cs[k],g)).join('、')+(m.upgrades.length?'　强化 '+m.upgrades.map(e=>e.name).join('、'):'')).join('\n')};
   const keywords=new Set(cs.flatMap(c=>[...c.keywords,...c.factionKeywords]).map(norm));
   for(const k of ['vehicle','infantry','monster','psyker','character','fly','walker','titanic','chaos','daemon','epicHero','terminator','tacticus','explosives','mounted','battleline','transport','imperium','swarm'])u[k]=keywords.has(norm(k));
   if(gainsBattleline(guard,r.det))u.battleline=true;
@@ -58,7 +59,7 @@ export function compileSide(db,r,side){
    if(m.notes.length)warn(m.notes.join('；'));
    if(m.models.some(p=>!p.count)||!m.models.length)err('模型数量必须大于零');
    for(const w of built.weapons){
-    w.name=clean(w.name);
+    w.name=clean(showWeapon(w.name,c));
     if(!w.r&&m.upgrades.some(e=>e.name==='军械库中的藏品'))w.dev=true;
     if(c.keywords.includes('CHARACTER'))w.hero=true;
     if(['Gladiator-Lancer','Caladius-Annihilator-Grav-Tank'].includes(key)&&w.r&&typeof w.d==='string')w.damageOnce=true;
@@ -93,7 +94,7 @@ export function compileSide(db,r,side){
     const t=number(def.T);
     if(!u.t)u.t=t;
     if(!j&&u.t!==t)warn('混合韧性按第一种护卫模型结算');
-    if(leader&&j===ms.length-1){u.leaderT=t;u.leader=clean(m.name)}
+    if(leader&&j===ms.length-1){u.leaderT=t;u.leader=clean(memberTitle(m))}
     const mf=u.aegis?5:u.anchors.includes('Chaplain-In-Terminator-Armour')?4:0;
     const pf=u.sister?3:cs.some(z=>z.abilities.some(a=>a.startsWith('Psychic Hood')))?4:0;
     function layer(n,extra=0){

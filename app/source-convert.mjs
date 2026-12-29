@@ -38,7 +38,12 @@ function anchor(u){
 }
 function keyword(k){
  const p=k.parameters||{};
- if(k.keyword_id==='anti')return 'Anti-'+p.target_keyword+' '+p.threshold+'+';
+ if(k.keyword_id==='anti'){
+  const omitted=p.excluded_target_keywords;
+  const light=Array.isArray(omitted)&&omitted.length===2&&omitted.includes('Monster')&&omitted.includes('Vehicle');
+  const target=p.target_keyword||(light?'Non-Monster/Vehicle':'Unspecified');
+  return 'Anti-'+target+' '+p.threshold+'+'
+ }
  const label=['twin-linked','close-quarters'].includes(k.keyword_id)?k.keyword_id:k.keyword_id.replaceAll('-',' ');
  return tag(label)+(p.value!=null?' '+p.value:'')+(p.target_keyword?' : '+p.target_keyword:'')
 }

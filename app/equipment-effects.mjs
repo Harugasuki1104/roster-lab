@@ -1,9 +1,10 @@
+import {extraProfiles as common} from './registry.mjs';
+import {gearTitle} from './labels-zh.mjs';
 // A token can grant a weapon or alter its own bearer's defence. It is never a model.
 export function supportTurret(c){
  if(c?.faction!=='tau-empire'||!c.abilities?.includes('DS8 Support Turret'))return;
  return c.weapons.find(w=>w.name.toLowerCase()==='support turret')
 }
-import {extraProfiles as common} from './registry.mjs';
 export function grantProfile(c,k){
  if(c?.faction!=='tau-empire')return;
  if(['gundrone','missiledrone'].includes(k))return common[k];
@@ -19,9 +20,11 @@ export function equipmentNote(c,k){
  if(c?.anchor==='Vanguard-Veteran-Squad-With-Jump-Packs'&&k==='combatshield')return '携带者 5+ 特保';
  return ''
 }
+const effectKeys=new Map(['combatshield','shielddrone','gundrone','missiledrone','guardiandrone','recondrone','mv15gundrone']
+ .map(k=>[gearTitle(k).toLowerCase().replace(/\s/g,''),k]));
 export function equipmentKey(name){
  const k=String(name??'').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'');
- return ({'战斗盾':'combatshield','护盾无人机':'shielddrone','枪械无人机':'gundrone','导弹无人机':'missiledrone','守护无人机':'guardiandrone'})[k]||k
+ return effectKeys.get(k)||(k==='守护无人机'?'guardiandrone':k)
 }
 export function effectsOnModel(c,plan,bin,n){
  if(!plan||!(c.faction==='tau-empire'||c.anchor==='Vanguard-Veteran-Squad-With-Jump-Packs'))return;

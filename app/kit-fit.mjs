@@ -1,3 +1,4 @@
+import {modelTitle} from './labels-zh.mjs';
 import {supportTurret} from './equipment-effects.mjs';
 import {profileCopies} from './weapon-count.mjs';
 import {norm} from './catalog.mjs';
@@ -14,6 +15,8 @@ function possibleRoles(kit,p){
  if(all.length===1)return all;
  const exact=all.filter(i=>norm(p.name)===norm(kit.roles[i].name));
  if(exact.length)return exact;
+ const localized=all.filter(i=>norm(p.name)===norm(modelTitle(kit.roles[i].name)));
+ if(localized.length===1)return localized;
  for(const [cn,en]of roleNames){
   const ids=all.filter(i=>en.test(kit.roles[i].name));
   if(cn.test(p.name)&&ids.length)return ids
@@ -117,7 +120,7 @@ export function roleLabel(kit,i){
  if(/sergeant/i.test(name)&&kit.roles.filter(p=>/sergeant/i.test(p.name)).length===1)return '士官';
  if(kit.roles.length===2&&kit.roles.some(p=>/sergeant/i.test(p.name)))return '普通队员';
  const translated={'Knight Master':'骑士长','Deathwing Knights':'死翼骑士','Ancient':'旗手','Company Champion':'连队冠军','Company Veteran with Bolt Rifle':'老兵 · 爆弹步枪','Company Veteran with Heavy Bolter':'老兵 · 重型爆弹枪','Ravenwing Apothecary':'鸦翼药剂师','Ravenwing Ancient':'鸦翼旗手','Ravenwing Champion':'鸦翼勇士','Ravenwing Huntmaster':'鸦翼狩猎大师','Ravenwing Black Knight':'鸦翼黑骑士','Victrix Honour Guard':'常胜护卫'};
- return translated[name]||name
+ return translated[name]||modelTitle(name)
 }
 export function allowance(kit,r,counts){
  const scope=r.perRole!=null?'名'+roleLabel(kit,r.perRole):'人';
