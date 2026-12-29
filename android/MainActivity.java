@@ -72,7 +72,7 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " RosterLabApp/0.2.3");
+        settings.setUserAgentString(settings.getUserAgentString() + " RosterLabApp/0.2.4");
         browser.setBackgroundColor(NAVY);
         browser.setWebViewClient(new OfflineClient());
         browser.setWebChromeClient(new WebChromeClient() {
