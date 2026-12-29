@@ -4,6 +4,8 @@ import {battlefield,missions,missionId,guideCrop,guideFile,schematic} from './ap
 import {readFileSync} from 'node:fs';
 import {inchGrid} from './app/map-dimensions.mjs';
 import {verifyGuide,fetchGuide} from './app/guide-file.mjs';
+import {pdfModulePrefix,guideFailure} from './app/guide-compat.mjs';
+import {runInNewContext} from 'node:vm';
 
 test('All ordered pairs use the same 45 pages regardless of which army is on the left',()=>{
  const unique=new Set(),updated=new Set();
@@ -38,6 +40,56 @@ test('Representative task colours, deployment axes and invalid inputs',()=>{
 test('A nonmatching document is rejected before the renderer runs',async()=>{
  await assert.rejects(verifyGuide(new Blob(['test'])),/Event Companion/);
  await assert.rejects(verifyGuide(new Blob([new Uint8Array(guideFile.bytes)])),/Event Companion/);
+});
+
+function pdfRealm(worker,legacy) {
+ // Simulate the HTML module and an independent worker with/without the new
+ // APIs. The test uses the exact prefix inserted before each vendor module.
+ const old=legacy?'delete Promise.withResolvers;delete ArrayBuffer.prototype.transferToFixedLength;':'';
+ return runInNewContext(old+'(()=>{'+pdfModulePrefix(worker)+
+  'return {P:Promise,B:ArrayBuffer,nativeP:globalThis.Promise,nativeB:globalThis.ArrayBuffer}})()',
+  {structuredClone});
+}
+test('Legacy WebViews can start the manual reader and its worker without mutating built-ins',async()=>{
+ for(const worker of [false,true]){
+  const {P,B,nativeP,nativeB}=pdfRealm(worker,true);
+  assert.equal(nativeP.withResolvers,undefined);
+  assert.equal(nativeB.prototype.transferToFixedLength,undefined);
+  assert.equal(B===nativeB,!worker);
+  const ok=P.withResolvers(),failed=P.withResolvers();
+  assert.ok(ok.promise instanceof nativeP);
+  ok.resolve(32);ok.reject(Error('late'));
+  assert.equal(await ok.promise,32);
+  failed.reject(Error('cancel'));
+  await assert.rejects(failed.promise,/cancel/);
+  const modern=pdfRealm(worker,false);
+  assert.equal(modern.P,modern.nativeP);
+  assert.equal(modern.B,modern.nativeB)
+ }
+});
+test('Legacy font buffers are fixed-length, transferable, and preserve the byte range',()=>{
+ const {B,nativeB}=pdfRealm(true,true);
+ assert.ok(new nativeB(8) instanceof B);
+ assert.ok(B.isView(new Uint8Array(3)));
+ for(const [size,expected] of [[undefined,[7,8,9]],[0,[]],[2,[7,8]],[5,[7,8,9,0,0]]]){
+  const buf=new B(3);
+  new Uint8Array(buf).set([7,8,9]);
+  const out=buf.transferToFixedLength(size);
+  assert.ok(out instanceof nativeB);
+  assert.deepEqual(Array.from(new Uint8Array(out)),expected);
+  assert.equal(buf.byteLength,0);
+  assert.throws(()=>buf.transferToFixedLength(1))
+ }
+});
+test('Manual diagnostics distinguish selection, parsing and drawing without exposing paths',()=>{
+ const ua='Android 14 Chrome/113.0.5672.136 RosterLabApp/0.2.4';
+ const ex=Error('unreadable /private/test.pdf');
+ assert.match(guideFailure(ex,'verify',ua),/读取 PDF/);
+ assert.match(guideFailure(ex,'open',ua),/校验通过.*WebView 113/);
+ assert.match(guideFailure(ex,'render',ua),/绘制失败/);
+ assert.doesNotMatch(guideFailure(ex,'open',ua),/private|Android 14|5672/);
+ assert.equal(guideFailure(Error('手册页数不符'),'open',ua),'手册页数不符');
+ assert.equal(battlefield(1,3,2).page,32)
 });
 
 test('The 44 by 60 inch grid uses 1 inch steps, with major rules every 4 inches',()=>{

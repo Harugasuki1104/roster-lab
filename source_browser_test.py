@@ -12,7 +12,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / "dist/RosterLab-v0.2.3.html"
+PAGE = ROOT / "dist/RosterLab-v0.2.4.html"
 ARCHIVE = os.getenv("ROSTERLAB_ARCHIVE")
 INDEX = "https://pypi.org/pypi/wh40kdc/json"
 BASE = "https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz"

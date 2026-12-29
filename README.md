@@ -1,6 +1,6 @@
 # 军表工坊 · Roster Lab
 
-[下载 v0.2.3 / Download v0.2.3](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.3) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
+[下载 v0.2.4 / Download v0.2.4](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.4) · [数据格式 / Data packs](PACKS.md) · [MIT](LICENSE) · [English](#english)
 
 军表工坊是一款以本地存储为主的桌面战棋工具。你可以建两份军表，在一张表里比较每对单位的预期伤害、击杀模型数和满血灭队概率。界面为简体中文。HTML 和安卓应用共用同一套编辑器和概率算法，建表和计算可以离线完成，无需账号或大模型。
 
@@ -8,11 +8,11 @@
 
 | 文件 | 如何使用 |
 | --- | --- |
-| [RosterLab-v0.2.3.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/RosterLab-v0.2.3.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
-| [RosterLab-v0.2.3.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/RosterLab-v0.2.3.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
-| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.3/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
+| [RosterLab-v0.2.4.html](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.4/RosterLab-v0.2.4.html) | 下载到固定目录，用支持本地脚本的现代浏览器打开。可在电脑和安卓浏览器使用。 |
+| [RosterLab-v0.2.4.apk](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.4/RosterLab-v0.2.4.apk) | 签名安装包，Android 8.0 及以上，需 Android 系统 WebView 100 或更高版本。 |
+| [SHA256SUMS.txt](https://github.com/Harugasuki1104/roster-lab/releases/download/v0.2.4/SHA256SUMS.txt) | 下载文件的 SHA-256 校验值。 |
 
-**首次安装即可离线使用。** 两个发布文件均内置由 [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) 转换的常规对战数据和 45 张可量距布局。首次启动无需下载压缩包或手册。软件版本为 v0.2.3，数据规则日期为 2026-12-09。
+**首次安装即可离线使用。** 两个发布文件均内置由 [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) 转换的常规对战数据和 45 张可量距布局。首次启动无需下载压缩包或手册。软件版本为 v0.2.4，数据规则日期为 2026-12-09。
 
 ### 中文名与英文原名
 
@@ -61,6 +61,7 @@
 - **摆放尺寸**　不下载手册也能看全套布局。细格 1″，粗格 4″，默认在半场显示距桌边的尺寸，另一半旋转 180° 摆放。第 36 页的两块中央底板有偏移，分别标注。点底板可看两个角的距离，再点返回半场。只有「地形编号」视图用字母指示内置图的组件。
 - 原创图表采用社区坐标和标称尺寸。建筑与标记为示意。现场请按赛事规定及 [2026 年 12 月 9 日英文版 Event Companion](https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=7) 第 9 至 53 页核对。当前地图库独立于单位价目更新。
 - 若浏览器无法直读，可下载同版 PDF 并用「选择本机 PDF」打开，桌面端也可以直接拖到地图上。手册只保存在本机，可随时移除。备份和随身版不含 PDF。
+- **安卓兼容性**　v0.2.4 修复部分旧版系统 WebView 导入失败或只显示白页的问题。APK 使用系统 WebView，切换默认浏览器不会更换应用内的阅读器。请直接覆盖安装后重试。手选文件后页面会回到地图。若仍有问题，可点地图右上角的手册页码，并在反馈时附上错误提示。无需清除应用数据。
 
 ## 本地数据与备份
 
@@ -86,6 +87,8 @@ python build.py
 
 浏览器测试需要 Python Playwright 和 Chromium，或设置 `CHROME_PATH`。`browser_test.py`、`source_browser_test.py` 和 `update_browser_test.py` 分别重建演练版。另将 `ROSTERLAB_ARCHIVE` 指向原始 `wh40kdc-1.6.2.tar.gz`，可测试旧包导入、模拟 FAQ、空间不足和回退。用本地 1.6.3 文件设置 `ROSTERLAB_EMBED`，再运行 `python bundled_browser_test.py` 重建并验证内置版。发布前最后运行含内置数据的构建，输出在 `dist/`。
 
+可选的离线地图回归测试使用同一份内置版 HTML。把 `ROSTERLAB_GUIDE` 指向本机的对应英文手册，运行 `python guide_browser_test.py`。它先测试红 × 青的布局 C，再重载页面，逐一检查 45 张布局中两方部署区和地形的颜色。测试不下载或复制手册到源码目录。
+
 构建 APK 需要 JDK 21、Android SDK Platform 36、Build Tools 36.0.0，以及 `JAVA_HOME` 和 `ANDROID_HOME`。若使用自有签名库，请通过环境变量指定 `ROSTERLAB_KEYSTORE`、`ROSTERLAB_PASSWORD` 和可选的 `ROSTERLAB_ALIAS`，再运行 `python apk.py`。Windows 首次本地签名也可运行 `python apk.py --init-signing`。后续请保留并复用原签名，切勿提交密钥。自签名版本无法直接覆盖由另一密钥签名的版本。
 
 ## 项目信息
@@ -102,7 +105,7 @@ python build.py
 
 ### Get started
 
-1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.3). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
+1. Download the [HTML or signed Android APK](https://github.com/Harugasuki1104/roster-lab/releases/tag/v0.2.4). Open the saved HTML in a modern desktop or Android browser. The APK requires Android 8.0+ with Android System WebView 100+.
 2. Both release assets start offline with a compiled [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) snapshot and all 45 board layouts. An existing data choice is preserved. Use **使用内置 1.6.3** to switch from 1.6.2 without downloading anything.
 
 3. In **军表库**, assign two rosters to **A** and **B**. Open **攻防矩阵** and select **生成攻防矩阵**.
@@ -132,6 +135,10 @@ Select a bar or threshold to inspect exact, upper-tail and lower-tail probabilit
 **任务地图** supports manual colour selection and roster pairings. Each of 15 pairs has three layouts with objectives, deployment, footprints, structures and area grouping. The built-in **摆放尺寸** view has one-inch grid lines, heavier lines every four inches and measurements for one half of the board. Both offset central footprints on page 36 are measured independently. Tap a footprint to show two corners. Rotate, zoom or open **看大图**. The original diagrams use community coordinates and nominal sizes. Check event-specific decisions against [Event Companion pp. 9–53](https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=7).
 
 Tap **高清原图** to fetch the English handbook (about 19.5 MB) directly from Warhammer Community. The app checks the file and shows the selected layout at high resolution. The next visit defaults to this view if the local copy is available. If the browser blocks a download, open the same PDF using **选择本机 PDF**, or drag the file onto the map on desktop. The handbook is optional, stays on the device and is excluded from releases, portable exports and backups.
+
+Version 0.2.4 fixes failed imports and blank maps on older Android WebViews. The APK uses the system WebView independently of the default browser. Install the update over the previous APK to keep existing rosters. Selecting a local file on a phone now brings the map back into view. Errors identify the failing step. The page link opens the handbook externally.
+
+To run the optional offline map regression test, build the bundled HTML, set `ROSTERLAB_GUIDE` to a matching local handbook and run `python guide_browser_test.py`. It checks page 32, reloads the document and verifies visible deployment zones and terrain on all 45 maps.
 
 ### Data, privacy and limits
 
