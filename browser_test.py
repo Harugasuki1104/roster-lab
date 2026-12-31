@@ -8,7 +8,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / 'dist/RosterLab-v0.2.4.html'
+PAGE = ROOT / 'dist/RosterLab-v0.2.8.html'
 
 
 def exercise(browser, width, folder):

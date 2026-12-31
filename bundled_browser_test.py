@@ -8,7 +8,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-PAGE = ROOT / 'dist/RosterLab-v0.2.4.html'
+PAGE = ROOT / 'dist/RosterLab-v0.2.8.html'
 
 
 def exercise(browser, width):
@@ -69,6 +69,9 @@ def exercise(browser, width):
         choose(0, '锤头鲨')
         assert '锤头鲨炮艇' in find('.pk-team-A').inner_text()
         pk('kit', 0)
+        rail = find('#dialog .step-line[data-item=railgun]')
+        assert rail.count() == 1 and not rail.locator('details.step-weapon').evaluate('n => n.open')
+        hit(rail.locator('.step-weapon>summary'))
         for label in ['磁轨炮', 'Railgun', '毁灭伤害', 'DEVASTATING WOUNDS']:
             assert label in find('#dialog').inner_text()
         hit(find('[data-kit-action=accept]'))
@@ -103,7 +106,8 @@ def exercise(browser, width):
         hit(find('[data-kit-action=kitswap]').first)
         swap = find('.swap').filter(has_text='斧').first
         hit(swap.locator('[data-kit-action=kitapply]'))
-        assert '3 × 堡主之斧' in ' '.join(find('#dialog').inner_text().split())
+        axe = find('#dialog .step-line[data-item=castellanaxe]')
+        assert '堡主之斧' in axe.locator('.step-weapon>summary').inner_text() and axe.locator('output').inner_text() == '3'
         hit(find('[data-kit-action=accept]'))
         assert find('.pk-metrics').count() == 0
         assert '阿拉琉斯终结者 × 3' in find('.pk-team-A').inner_text()

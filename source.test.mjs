@@ -14,6 +14,7 @@ import {installRules} from './app/registry.mjs';
 import {inspect,price,empty} from './app/roster.mjs';
 import {compileSide} from './app/match.mjs';
 import {compileWeapons} from './app/weapon.mjs';
+import {armament} from './app/armament.mjs';
 import {getKit,defaultsFor,validatePlan} from './app/kit-rules.mjs';
 import {fitMember} from './app/kit-fit.mjs';
 import {cohorts,editsFor,applyChange,writePlan} from './app/kit-edit.mjs';
@@ -159,7 +160,14 @@ test(info.version+' pinned package, structured conversion, roster editor and mat
     writePlan(db,other,plan);
     const result=fitMember(db,other);
     assert.ok(result.ok,c.id+' '+note+' '+result.errors.join(','));
-    assert.deepEqual(compileWeapons(c,other).errors,[],c.id+' '+note);
+    const prior=compileWeapons(c,other);
+    assert.deepEqual(prior.errors,[],c.id+' '+note);
+    const allocated=armament(db,{fits:new Map([[other,result]]),upgrades:{held:new Map()}},other);
+    assert.deepEqual(allocated.errors,[],c.id+' '+note);
+    const always=w=>w.r||w.extraAttack;
+    assert.deepEqual(allocated.weapons.filter(always),prior.weapons.filter(always),c.id+' '+note);
+    const selected=allocated.weapons.filter(w=>!always(w)&&!w.overcharge).reduce((n,w)=>n+w.n,0);
+    assert.ok(selected<=result.plan.slots.length,c.id+' '+note);
     return result.plan
    };
    for(const counts of kit.sizes){

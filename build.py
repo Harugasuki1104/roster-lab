@@ -63,11 +63,11 @@ def build():
     mount="function(army,window,document,duel){\n"+kernel+'\n'+api+'\n'+templates['ui']+"\n}"
     data['pdfKit']=pdf_modules()
     license_text='PDF.js 6.5.438 | Copyright 2024 Mozilla Foundation | https://github.com/mozilla/pdf.js\n'+read(APP/'PDFJS-LICENSE.txt')
-    shell=read(APP/'index.html').replace('/*THIRD_PARTY*/',license_text).replace('/*STYLE*/',read(APP/'app.css')+'\n'+read(APP/'phone.css')+'\n'+read(APP/'boards.css')+'\n'+read(APP/'packs.css')+'\n'+read(APP/'duel.css'))
+    shell=read(APP/'index.html').replace('/*THIRD_PARTY*/',license_text).replace('/*STYLE*/',read(APP/'app.css')+'\n'+read(APP/'phone.css')+'\n'+read(APP/'roster-pick.css')+'\n'+read(APP/'boards.css')+'\n'+read(APP/'packs.css')+'\n'+read(APP/'duel.css')+'\n'+read(APP/'enhancements.css')+'\n'+read(APP/'card-kit.css')+'\n'+read(APP/'rides.css'))
     script=notice+'"use strict";\n'+'\n'.join(x[1] for x in modules.values())+'\n'+entry+'.start('+compact(data)+',JSON.parse(document.getElementById("seed").textContent),'+compact(shell)+','+mount+');'
     html=shell.replace('/*SCRIPT*/',re.sub(r'(?i)</script',r'<\\/script',script)).replace('/*SEED*/',compact(seed),1)
     dist=ROOT/'dist';dist.mkdir(exist_ok=True)
-    file=dist/'RosterLab-v0.2.4.html'
+    file=dist/'RosterLab-v0.2.8.html'
     file.write_text(html,encoding='utf-8',newline='\n')
     print(file,round(file.stat().st_size/1048576,2),'MiB')
 if __name__=='__main__':build()

@@ -2,7 +2,7 @@
 
 ## 获取和更新实战数据
 
-- **首次安装**　v0.2.4 正式版内置经过筛选、转换和压缩的 1.6.3 数据及 45 张离线布局。已有选择保持不变。使用 1.6.2 的用户可在「数据包」点击「使用内置 1.6.3」。演练库和手动导入的军表库保持独立。无可写存储时可临时使用内置数据，请及时导出军表。
+- **首次安装**　v0.2.8 正式版内置经过筛选、转换和压缩的 1.6.3 数据及 45 张离线布局。已有选择保持不变。使用 1.6.2 的用户可在「数据包」点击「使用内置 1.6.3」。演练库和手动导入的军表库保持独立。无可写存储时可临时使用内置数据，请及时导出军表。
 - **更新**　在实战库首页或「数据包」里点「更新数据」。同一版本只核对 [PyPI 索引](https://pypi.org/pypi/wh40kdc/json)。发现更高且兼容的版本时，自动切换并按新价目重算。同一版应用可以经历多次 FAQ。
 - **离线使用**　实战库存储在设备上。未联网时可在「数据包」选择「回退上一版」或「恢复较新版」。两版共用玩家最新的军表编辑。若需找回某次编辑，请用「备份与恢复」。
 - **直接下载失败**　如果版本索引读取成功，可按错误页的链接在浏览器中下载原始压缩包，然后点「选择已下载的压缩包」。也可在离线设备导入[基础版原文件](https://files.pythonhosted.org/packages/b8/e6/f2fe24f83b582aeec2a205a88147b44d5f9ab5d274d00a08adcce9c91185/wh40kdc-1.6.2.tar.gz)。本机未知的新包需要先读取 PyPI 校验信息。无需解压。
@@ -22,7 +22,7 @@
 
 上一版 1.6.2 仍可用作离线基础版，两个版本的规则日期均为 2026-12-09。压缩包版本顺序与规则日期分别核对。
 
-| v0.2.4 内置版来源 | 内容 |
+| v0.2.8 内置版来源 | 内容 |
 | --- | --- |
 | 数据源 | [Powered by 40kdc-data](https://40kdc.alpacasoft.dev/) · [wh40kdc 1.6.3](https://pypi.org/project/wh40kdc/1.6.3/) |
 | 对应版本 | 11 版，2026-12-09，MFM 1008。此表仅记录初始核对结果。当前版本可在「数据包」查看。 |
@@ -106,7 +106,7 @@
 
 ## English workflow
 
-The HTML and APK update their 11th-edition data separately from the software. Release v0.2.4 includes a compressed offline 1.6.3 snapshot and 45 board layouts. Existing data choices are preserved. From 1.6.2 choose **使用内置 1.6.3** for an offline upgrade. The converter filters out-of-scope records before checking equipment and rejects missing essential stats. Choose **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. Both 1.6.2 and 1.6.3 have pinned inner digests. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
+The HTML and APK update their 11th-edition data separately from the software. Release v0.2.8 includes a compressed offline 1.6.3 snapshot and 45 board layouts. Existing data choices are preserved. From 1.6.2 choose **使用内置 1.6.3** for an offline upgrade. The converter filters out-of-scope records before checking equipment and rejects missing essential stats. Choose **更新数据** to check the [PyPI project index](https://docs.pypi.org/api/json/) on demand. Only a current, unwithdrawn, stable 1.x source release with an allowed URL, matching size and published SHA-256 is eligible. A valid update must also pass edition, composition, schema and roster checks. Both 1.6.2 and 1.6.3 have pinned inner digests. No archive code is executed. The rules date comes from the referenced dataset, not the package timestamp.
 
 A single transaction commits the new cache and selection. **数据包 → 回退上一版** switches to the previous data offline. **恢复较新版** reverses that choice without deleting newer roster edits. **选择已下载的压缩包** uses the baseline or previously obtained package metadata. **检查更新** checks GitHub for application releases. Significant format or engine changes may still require an app release. The bilingual label dictionary is independent of the data archive. Equipment aliases are scoped to individual cards. The optional handbook is fetched only on request, checked by size, SHA-256 and page count, and cached separately on the device.
 

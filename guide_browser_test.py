@@ -9,7 +9,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
-HTML = ROOT / 'dist/RosterLab-v0.2.4.html'
+HTML = ROOT / 'dist/RosterLab-v0.2.8.html'
 
 
 def check(browser, manual):
