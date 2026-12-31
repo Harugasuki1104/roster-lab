@@ -10,7 +10,7 @@ function heat(v){
 }
 function renderMatrix(recalc){
  const c=state.dir==='A',wipe=state.metric==='wipe',s=live();
- const head=(u,side,i)=>'<span class="axisName">'+u.short+'</span><small>T'+u.t+'　'+u.hp+'W · '+u.count+'模</small><button class="axisTarget" data-unit-axis="'+side+'" data-index="'+i+'" aria-label="单队对比 '+u.short+'"></button>';
+ const head=(u,side,i)=>'<span class="axisName'+(u.deck?' deck-axis':'')+'">'+(u.deck?u.short.replace(' · ','<br>'):u.short)+'</span><small>T'+u.t+'　'+u.hp+'W · '+u.count+'模</small><button class="axisTarget" data-unit-axis="'+side+'" data-index="'+i+'" aria-label="单队对比 '+u.short+'"></button>';
  const band=Array.from({length:11},(_,i)=>heat(i/10)[0]).join(',');
  document.documentElement.style.setProperty('--heat','linear-gradient(90deg,'+band+')');
  $('unitkey').innerHTML=(wipe?'满血整队击杀概率':'期望伤害 / 击杀数');

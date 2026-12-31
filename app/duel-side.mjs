@@ -1,3 +1,4 @@
+import {forgetRide} from './transport.mjs';
 import {searchable,memberTitle} from './labels-zh.mjs';
 import {createMember,count,norm} from './catalog.mjs';
 import {empty,inspect} from './roster.mjs';
@@ -5,6 +6,7 @@ import {refreshCosts} from './snapshot.mjs';
 import {fixRoles} from './formation.mjs';
 import {joinCandidates,addAndJoin} from './join-candidates.mjs';
 import {overDP} from './muster.mjs';
+import {adjustItem,resizeLoose} from './kit-steps.mjs';
 import {fitMember} from './kit-fit.mjs';
 import {resized,writePlan,applyChange,resetPlan} from './kit-edit.mjs';
 import {compilePair,compileSide} from './match.mjs';
@@ -24,7 +26,7 @@ export function copyGroup(db,roster,index){
  const unit=roster?.units[index];
  if(!unit?.members?.length)throw Error('军表中的编组已变更');
  const r=empty(roster.name,roster.faction,roster.limit);
- r.units=[structuredClone(unit)];r.det=roster.det.slice();r.mission=roster.mission;
+ r.units=[forgetRide(structuredClone(unit))];r.det=roster.det.slice();r.mission=roster.mission;
  return duelSide(refreshCosts(db,r),roster.name)
 }
 export function allChoices(db){
@@ -78,7 +80,9 @@ export function gearChange(db,r,j,op,v,arg){
  const member=r.units[0]?.members[j],trial=structuredClone(member);
  if(!trial)throw Error('请先选择成员');
  const fit=fitMember(db,member);
- if(op==='pick'){
+ if(op==='kitstep')adjustItem(db,trial,v);
+ else if(op==='kitsize'&&fit.loose)resizeLoose(db,trial,fit.kit.sizes[v]);
+ else if(op==='pick'){
   const g=trial.gear[v];
   if(!g||arg!==-1&&!g.indices.includes(arg))throw Error('该武器没有这个档位');
   g.pick=arg
@@ -112,9 +116,13 @@ export function planDuel(db,sides,state,mount){
  a.weapons=sideWeapons(left,a);
  return {pair,errors,messages,engine:duelKernel(mount,army,state)}
 }
-export function savedChoices(rosters){
+export function savedChoices(rosters,db){
  return rosters.flatMap((r,i)=>r.units.map((u,j)=>{
   const name=u.members.map(memberTitle).join(' ＋ '),n=u.members.reduce((a,m)=>a+count(m.models),0);
-  return {i,j,name,faction:r.faction,tip:r.name+' · '+n+' 模型',find:norm([r.name,r.faction,name,...u.members.flatMap(m=>[m.name,m.cardId])].join(' '))}
+  const keys=u.members.flatMap(m=>{
+   const entry=db?.byId.get(m.pid);
+   return [m.name,m.cardId,entry?searchable(entry):'']
+  });
+  return {i,j,name,faction:r.faction,tip:r.name+' · '+n+' 模型',find:norm([r.name,r.faction,name,...keys].join(' '))}
  }))
 }

@@ -133,7 +133,7 @@
  /* Unit detail and archive card take over the viewport. */
  :is([data-screen=unit],[data-screen=card],[data-screen=matrix]) header,
  :is([data-screen=unit],[data-screen=card]) main>.title,
- [data-screen=unit] main>.summary,[data-screen=unit] main>.notice,[data-screen=unit] main>.allybox,
+ [data-screen=unit] .roster-notes,[data-screen=unit] main>.summary,[data-screen=unit] main>.notice,[data-screen=unit] main>.allybox,
  [data-screen=unit] .editor aside,[data-screen=db] .archive>.localhead,
  [data-screen=card] .archive>section:first-child,.unitbar,
  [data-screen=unit] .member:not(.current){display:none}
@@ -242,10 +242,6 @@
  .tools .flex button{flex:1}
  .line{align-items:start;gap:10px}
  .line>span{flex:none}
- .pickfilters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;position:sticky;top:-12px;background:#fff;padding:8px 0;z-index:2}
- .pickfilters label{font-size:13px;gap:5px}
- .pickfilters input[type=search]{width:100%;font-size:14px}
- #picker{margin-top:2px}
  .setupname{flex-wrap:nowrap}
  .setupname input[data-field=name]{width:0}
  .setupname input[type=number]{width:74px}
@@ -300,8 +296,6 @@
  .unitnav>button{font-size:12px}
  .unitnav>span{padding:0 3px}
  .unitnav .pico{width:16px}
- .pickfilters{grid-template-columns:1fr 1fr;row-gap:0;padding-bottom:0}
- .pickfilters input[type=search]{grid-column:1/-1}
  .matrixbar{padding-inline:6px;gap:1px}
  .matrixbar button{font-size:12px;padding-inline:5px}
 }

@@ -2,7 +2,7 @@ import {inAndroid} from './android.mjs';
 import {compareVersions} from './source-index.mjs';
 import {btn,h} from './html.mjs';
 
-export const appVersion='0.2.4';
+export const appVersion='0.2.8';
 export const repoURL='https://github.com/Harugasuki1104/roster-lab';
 export const latestURL=repoURL+'/releases/latest';
 export const appIndex='https://api.github.com/repos/Harugasuki1104/roster-lab/releases/latest';

@@ -100,7 +100,25 @@ export function editsFor(p,group){
    if(r.all)add(i,active.map(j=>[j,variantWith(kit,slots[j],vs[j],i,list)]),true);
    else{
     const to=variantWith(kit,s,v,i,list);
-    if(to)add(i,targets.map(j=>[j,to]))
+    if(!to)continue;
+    add(i,targets.map(j=>[j,to]));
+    // Some groups permit special models to keep their current weapon
+    // while requiring everyone else to switch the standard weapon together.
+    if(r.uniform?.length>1){
+     const kind=w=>r.uniform.findIndex(set=>set.length&&set.every(k=>w.items.includes(k)));
+     const current=kind(v),next=kind(to);
+     if(current>=0&&next>=0&&current!==next){
+      const affected=active.filter(j=>kind(vs[j])===current);
+      if(affected.length>1&&affected[0]===idx){
+       const others=affected.map(j=>{
+        const t=slots[j],origin=vs[j],remove=r.uniform[current],give=r.uniform[next];
+        const wanted=delta(origin.items,remove).concat(give).sort().join('|');
+        return [j,variantsFor(kit,t).variants.find(w=>w.items.slice().sort().join('|')===wanted)]
+       });
+       add(i,others,true)
+      }
+     }
+    }
    }
   }
  }
@@ -140,7 +158,7 @@ export function resetPlan(db,m){
  const counts=before.plan?.counts||kit.sizes.find(s=>sum(s)===n)||kit.roles.map(p=>p.default??p.min);
  return defaultsFor(kit,counts)
 }
-function gearEntry(db,kit,x,charge){
+export function gearEntry(db,kit,x,charge){
  const w=kit.index.get(x),hit=resolveWeapon(kit.c,w.name,db.aliases);
  const name=hit.indices.join()===w.indices.join()&&(!w.indices.length?hit.note==='非攻击装备':true)?w.name:w.en;
  return {name,indices:w.indices.slice(),unknown:false,carrier:'',count:1,charge,...(!w.indices.length?{note:'非攻击装备'}:{})}
@@ -170,7 +188,7 @@ export function writePlan(db,m,p){
  }
  const candidate={...m,models,gear},check=fitMember(db,candidate);
  if(!check.ok)throw Error(check.errors.join('，'));
- Object.assign(m,{models,gear});cleanNotes(m);return m
+ Object.assign(m,{models,gear});delete m.directGear;cleanNotes(m);return m
 }
 
 

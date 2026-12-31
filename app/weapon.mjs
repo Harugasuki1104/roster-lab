@@ -1,3 +1,4 @@
+import {allocateMelee} from './melee.mjs';
 import {supportTurret,grantProfile,equipmentKey} from './equipment-effects.mjs';
 import {profileCopies} from './weapon-count.mjs';
 // 静态卡 + 已校对配装 -> 矩阵引擎。每一项记录的是每把武器的数据和武器件数 n。
@@ -136,7 +137,8 @@ function modelCount(member,carrier) {
 function distribute(card,member,entries,warnings,errors) {
   const groups=new Map()
   for (const e of entries) {
-    const carrier=e.bin==null?e.carrier||'':'#'+e.bin
+    const unique=e.carrier&&member.models?.filter(p=>p.name===e.carrier).length===1
+    const carrier=e.bin==null||unique?e.carrier||'':'#'+e.bin
     if (!groups.has(carrier)) groups.set(carrier,[])
     groups.get(carrier).push(e)
   }
@@ -153,7 +155,7 @@ function distribute(card,member,entries,warnings,errors) {
     }
     // 同一模型只有一把常规近战武器参与攻击。重叠时优先明确选档的行。
     let left=count??Infinity
-    const melee=rows.filter(e=>!e.weapons[0].r && !e.weapons[0].extraAttack)
+    const melee=rows.filter(e=>!e.allocated&&!e.weapons[0].r && !e.weapons[0].extraAttack)
     for (const e of melee.slice().sort((a,b)=>Number(b.explicit)-Number(a.explicit))) {
       const n=e.weapons[0].n
       if (n>left) warnings.push(who+' 的主近战武器多于模型数，'+e.weapons[0].name+' 仅计 '+left+' 把')
@@ -186,20 +188,20 @@ function distribute(card,member,entries,warnings,errors) {
   }
   const merged=new Map()
   for (const w of result) {
-    const k=JSON.stringify([w.carrier,w.index,!!w.alternate,!!w.overcharge,!!w.hunter])
+    const k=JSON.stringify([w.carrier,w.index,w.primarySlot,w.ancient,!!w.alternate,!!w.overcharge,!!w.hunter])
     if (merged.has(k)) merged.get(k).n+=w.n
     else merged.set(k,w)
   }
   return Array.from(merged.values())
 }
 
-export function compileWeapons(card,member) {
+export function compileWeapons(card,member,ctx) {
   const warnings=[],errors=[],entries=[]
   if (!card) return {weapons:[],warnings,errors:['缺少单位卡，无法计算武器']}
   const turret=supportTurret(card),gear=[...(member.gear??[])]
   const ti=turret?card.weapons.indexOf(turret):-1
-  if (ti>=0&&!gear.some(g=>g.indices?.includes(ti)))gear.push({name:turret.name,indices:[ti],count:1,carrier:member.models?.[0]?.name||'',bin:0})
-  for (const g of gear) {
+  if (!member.directGear&&ti>=0&&!gear.some(g=>g.indices?.includes(ti)))gear.push({name:turret.name,indices:[ti],count:1,carrier:member.models?.[0]?.name||'',bin:0})
+  for (const [row,g] of gear.entries()) {
     const warn=s=>warnings.push(g.name+' · '+s)
     const error=s=>errors.push(g.name+' · '+s)
     if (g.unknown) {
@@ -213,7 +215,7 @@ export function compileWeapons(card,member) {
         const weapon=compileProfile({...card,weapons:[grant]},{...g,name:g.name+' · '+grant.name},0,warnings,errors)
         if(weapon){
           weapon.index='grant:'+grant.name
-          entries.push({carrier:g.carrier,bin:g.bin,explicit:false,weapons:[weapon]})
+          entries.push({gear:g,row,carrier:g.carrier,bin:g.bin,explicit:false,weapons:[weapon]})
         }
       }
       continue
@@ -233,17 +235,45 @@ export function compileWeapons(card,member) {
       const main=same.filter(w=>!w.extraAttack)
       const chosen=choose(main,pick,warn,error)
       if (chosen.length) {
-        if (main.length>1) for (const w of chosen) w.name+=' · '+(parts(w.en)[1] || '常规')
-        entries.push({carrier:g.carrier,bin:g.bin,explicit:chosen.some(w=>w.index===pick),weapons:chosen})
+        if (main.length>1) for (const w of chosen) if (!w.hunter) w.name+=' · '+(parts(w.en)[1] || '常规')
+        entries.push({gear:g,row,carrier:g.carrier,bin:g.bin,explicit:chosen.some(w=>w.index===pick),weapons:chosen})
       }
       for (const w of same.filter(w=>w.extraAttack)) {
         if (same.length>1) w.name+=' · 额外攻击'
-        entries.push({carrier:g.carrier,bin:g.bin,explicit:false,weapons:[w]})
+        entries.push({gear:g,row,carrier:g.carrier,bin:g.bin,explicit:false,weapons:[w]})
       }
     }
   }
+  const enhancement=ctx?.enhancement
+  if(enhancement?.granted.length){
+    const source={...card,weapons:enhancement.granted}
+    const bin=ctx.plan?.owners[ctx.bearer]??0
+    // Use the same ranged firing group as this carrier, including pooled gear.
+    const origin=gear.find(g=>g.carrier===member.models[bin]?.name&&g.indices?.some(i=>card.weapons[i]?.range!=='Melee'))
+    const g={count:1,name:enhancement.title,carrier:origin?.carrier||'',bin:origin?.bin}
+    const profiles=enhancement.granted.map((p,i)=>{
+      const w=compileProfile(source,g,i,warnings,errors)
+      if(w){w.index='enh:'+enhancement.ruleId+':'+i;w.grantedBy=enhancement.title}
+      return w
+    }).filter(Boolean)
+    for(const r of [true,false]){
+      const same=profiles.filter(w=>!!w.r===r)
+      const main=choose(same.filter(w=>!w.extraAttack),null,s=>warnings.push(s),s=>errors.push(s))
+      const append=list=>entries.push({gear:g,upgrade:enhancement,carrier:g.carrier,bin:g.bin,explicit:false,weapons:list})
+      if(main.length)append(main)
+      for(const w of same)if(w.extraAttack)append([w])
+    }
+  }
+  // A passenger offers one physical ranged weapon per model, not a
+  // separate choice for each firing mode. Return the printed profile before
+  // attaching any of the passenger's unit, leader or detachment modifiers.
+  if(ctx?.deckOnly)return entries.filter(e=>{
+    const w=e.weapons[0]
+    return w?.r>0&&!w.mapShot&&!w.stationaryOnly&&!e.weapons.some(x=>x.oneShot||x.hunter?.oneShot)
+  })
+  const menus=allocateMelee(entries,member,ctx,errors)
   const weapons=distribute(card,member,entries,warnings,errors)
   if (!weapons.length&&card.anchor==='Tomb-Citadel-Walls'&&!member.gear.length)warnings.push('城墙未装备可选武器，仅能作为防守方')
-  else if (!weapons.length && card.weapons?.length && !errors.length) errors.push('没有绑定可用于攻击的武器')
-  return {weapons,warnings:[...new Set(warnings)],errors:[...new Set(errors)]}
+  else if (!weapons.length && card.weapons?.length && !errors.length&&!ctx?.plan?.loose) errors.push('没有绑定可用于攻击的武器')
+  return {weapons,menus,warnings:[...new Set(warnings)],errors:[...new Set(errors)]}
 }

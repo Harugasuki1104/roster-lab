@@ -70,7 +70,7 @@ function compact(source){
  return {id:source.id,title:source.title,points,cards,links,aliases,kits,presets}
 }
 const roller=/^(?:[1-9]|[12]\d|3[0-2]|[1-6]?D[36](?:\+(?:[1-9]|1\d))?)$/;
-function weapon(w,name){
+export function checkProfile(w,name){
  ok(str(w.name)&&words(w.traits)&&/^(?:[1-9]\d{0,2}"|Melee|N\/A)$/.test(w.range)&&roller.test(w.A)&&roller.test(w.D)
   &&/^(?:[2-7]\+|-|N\/A)$/.test(w.BS_WS)&&/^[1-9]\d?$/.test(w.S)&&/^(?:-|0|-[1-9])$/.test(w.AP),'武器档位 '+name+' / '+w.name)
 }
@@ -88,21 +88,30 @@ function validate(p){
    for(const e of u.gear)ok(str(e.name)&&str(e.en)&&nat(e.points,99999),'装备费用 '+u.id);
    units.add(f.id+':'+u.id)
   }
-  for(const d of f.detachments)ok(str(d.id)&&str(d.name)&&words(d.missions)&&nat(d.dp,20)&&arr(d.enhancements)&&d.enhancements.every(e=>str(e.en)&&str(e.name)&&nat(e.points,9999)),'团策 '+d.id)
+  for(const d of f.detachments){
+   ok(str(d.id)&&str(d.name)&&words(d.missions)&&nat(d.dp,20)&&arr(d.enhancements)&&d.enhancements.every(e=>str(e.en)&&str(e.name)&&nat(e.points,9999)),'团策 '+d.id);
+   for(const e of d.enhancements){
+    ok((e.ruleStamp==null||typeof e.ruleStamp==='string')&&(e.upgradeTag==null||typeof e.upgradeTag==='boolean')&&
+     (e.brokenGrant==null||typeof e.brokenGrant==='boolean')&&(e.granted==null||arr(e.granted,16)&&e.granted.length&&!e.brokenGrant),'强化 '+e.name);
+    for(const profile of e.granted||[])checkProfile(profile,e.name)
+   }
+  }
  }
  ok(arr(cards,5000)&&cards.length&&units.size&&units.size<=6000,'数据卡数量');
  for(const c of cards){
   ok(str(c.id)&&!seen.has(c.id)&&str(c.anchor)&&str(c.name)&&str(c.faction),'数据卡编号重复或为空 '+c.id);
   seen.add(c.id);
+  if(c.wing!=null)ok(['','Ravenwing','Deathwing'].includes(c.wing),'战团关键词');
   if(c.url){
    const url=new URL(c.url);
    ok(url.protocol==='https:'&&!url.username&&!url.password,'资料链接只允许 HTTPS')
   }
   for(const key of ['keywords','factionKeywords','core','rules','abilities','wargearAbilities','leads','options','invulnerable','invulnerableNotes','compositionOptions'])ok(arr(c[key])&&(!['keywords','factionKeywords','core','rules','abilities','wargearAbilities','invulnerable','leads','options'].includes(key)||words(c[key])),c.id+' / '+key);
+  if(c.abilityRefs!=null)ok(arr(c.abilityRefs,200)&&c.abilityRefs.every(r=>arr(r,6)&&r.length===6&&r.every(x=>typeof x==='string'&&x.length<=500)&&str(r[0])&&r[1].length<=16&&r[2].length<=40&&str(r[4])&&['unit','army','gear','core'].includes(r[5])),'能力引用 '+c.id);
   ok(arr(c.profiles,40)&&c.profiles.length&&arr(c.composition,24)&&c.composition.length&&arr(c.weapons,100)&&arr(c.equipment,100),'必需的卡片字段 '+c.id);
   for(const v of c.profiles)ok(nat(+v.T,100,1)&&nat(+v.W,200,1)&&nat(v.inv??0,6)&&/^[2-7]\+$/.test(v.SV),'防御属性 '+c.id);
   ok(c.invulnerable.every(v=>/^[2-6]\+$/.test(v)),'特殊保护 '+c.id);
-  for(const w of c.weapons)weapon(w,c.id);
+  for(const w of c.weapons)checkProfile(w,c.id);
   let product=1;
   for(const a of c.composition){
    ok(str(a.name)&&nat(a.min,100)&&nat(a.max,100,a.min)&&nat(a.profile??0,c.profiles.length-1),'模型人数 '+c.id);
@@ -117,7 +126,7 @@ function validate(p){
   if(k.budgets)ok(arr(k.budgets,100)&&k.budgets.every(x=>Number.isInteger(x.who)&&x.who>=-1&&x.who<24&&arr(x.items,80)&&x.items.every(words)&&arr(x.steps,100)&&x.steps.every(z=>arr(z,3)&&z.length>=2&&z.every(n=>nat(n,200)))),'小队装备限制');
   for(const r of k.rules||[])ok(arr(r.give,r.multiSlot?320:60)&&(!r.roles||arr(r.roles,24)&&r.roles.every(i=>nat(i,23)))&&(!r.uniform||arr(r.uniform,60)&&r.uniform.every(words))&&r.give.every(v=>words(v))&&words(r.take||[])&&nat(r.repeat??1,8,1)&&nat(r.max??1,100)&&nat(r.per??1,100,1),'换装选项')
  }
- for(const w of Object.values(p.extraProfiles||{}))weapon(w,'附属武器');
+ for(const w of Object.values(p.extraProfiles||{}))checkProfile(w,'附属武器');
  if(p.presets)ok(arr(p.presets,100)&&p.presets.every(x=>str(x.faction)&&str(x.name)&&str(x.det)&&str(x.mission)&&arr(x.ids,100)&&x.ids.length&&x.ids.every(id=>units.has(id))),'示例军表');
  if(p.events){
   const presets=decode(JSON.stringify(p.events));

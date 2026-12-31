@@ -29,6 +29,10 @@ function basicWeapon(a,t,base,env,o){
   dBonus:0,dr:melee?t.meleeDR||0:t.rangeDR||0,ignores:w.ignoreCover||w.psychic,ignoreHit:w.psychic,
   hitOnes:!!w.h1,woundOnes:!!w.w1,hfull:!!w.hfull,wfull:w.tl||w.wfull,critHit:w.critHit||6,crit:w.crit||6,lethal:w.lethal||val&&w.lethalVehicle,
   dev:w.dev||!val&&w.devNonVehicle,sust:(w.sust||0)+(!val?w.sustNonVehicle||0:0)+(val&&o.charge&&melee?w.sustChargeVehicle||0:0),notes:[]};
+ if(w.deck)z.notes.push('火力平台 · 载具射击');
+ if(w.grantedBy)z.notes.push('强化武器');
+ if(w.extraAttack)z.notes.push('额外攻击');
+ if(w.ancient)z.notes.push('远古神兵');
  if(val&&base.hunter)z.notes.push('猎手档');
  if(w.damageOnce)z.notes.push('本次射击共享一次低伤害重掷');
  if(w.lance&&o.charge&&melee){z.wound++;z.notes.push('骑枪')}

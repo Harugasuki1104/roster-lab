@@ -1,16 +1,21 @@
-import {memberTitle,modelTitle,profileTitle,traitTitle,abilityTitle,keywordTitle,searchable,dual} from './labels-zh.mjs';
+import {chosenTitles,detachmentTitle} from './enhancement-info.mjs';
+import {memberTitle,modelTitle,profileTitle,keywordTitle,searchable} from './labels-zh.mjs';
 import {eventInfo} from './tournament.mjs';
 import {inAndroid} from './android.mjs';
+import {traitList} from './trait-notes.mjs';
+import {abilityView} from './ability-view.mjs';
 import {cardCount} from './count-view.mjs';
 import {editNav,cardBack} from './phone.mjs';
-import {joinSelect,upgradeSelect} from './formation-view.mjs';
-import {promoted,mandatoryFor} from './upgrades.mjs';
+import {joinSelect} from './formation-view.mjs';
+import {upgradeSelect} from './enhancement-view.mjs';
+import {promoted} from './upgrades.mjs';
 import {needsGod,deities,titans,harlequinLocked} from './allies.mjs';
 import {SPACE,chapters,family,isMarine,support} from './chapters.mjs';
-import {norm,count,simple,uniq,createMember} from './catalog.mjs';
+import {norm,count,simple,uniq} from './catalog.mjs';
+import {rideLabel,rideLink} from './ride-view.mjs';
 import {kitPanel} from './kit-view.mjs';
 import {overDP} from './muster.mjs';
-import {inspect,price} from './roster.mjs';
+import {inspect} from './roster.mjs';
 import {h,btn,options,sel,field,num,badge,title,warnings} from './html.mjs';
 export {h,btn,options,sel,field,num,badge,title,warnings};
 export function unitName(u){return u.members.map(memberTitle).join(' ＋ ')}
@@ -18,11 +23,11 @@ export function fact(s){return `<span class="fact" style="--fact:${({'帝皇禁�
 export function rows(st){
  const {rs,query,filter,db}=st;
  const data=rs.map((r,i)=>{
-  if(filter&&r.faction!==filter||!norm([r.name,r.faction,r.code,...r.det,...r.units.flatMap(u=>u.members.map(m=>m.name+' '+searchable(db.byId.get(m.pid)||{})))].join()).includes(norm(query)))return '';
+  if(filter&&r.faction!==filter||!norm([r.name,r.faction,r.code,...r.det,...chosenTitles(db,r),...r.units.flatMap(u=>u.members.map(m=>m.name+' '+searchable(db.byId.get(m.pid)||{})))].join()).includes(norm(query)))return '';
   const a=inspect(db,r);
   return `<div class="rosterline">
    <button class="rlname" data-a="edit" data-v="${i}"><span>${fact(r.faction)}<b>${h(r.name)}</b></span>
-   <small>${h(r.det.join(' · ')||'尚未选择团策')}${a.alerts?'　<span class="warn">'+a.alerts+' 项待核</span>':''}</small></button>
+   <small>${h(chosenTitles(db,r).join(' · ')||'尚未选择团策')}${a.alerts?'　<span class="warn">'+a.alerts+' 项待核</span>':''}</small></button>
    <span class="number ${a.total>r.limit?'warn':''}">${a.total} <small>/ ${r.limit}</small></span><span class="nunits">${r.units.length}<span class="phone"> 单位</span></span>
    <div class="actions">${['A','B'].map(k=>`<button data-a="${k}" data-v="${i}" aria-label="将${h(r.name)}设为 ${k} 方" class="${st[k]===r.id?'sel'+k:''}" aria-pressed="${st[k]===r.id}">${k}</button>`).join('')}<button data-a="more" data-v="${i}" class="ghost" aria-label="${h(r.name)}的更多操作">•••</button></div>
   </div>`
@@ -52,23 +57,17 @@ export function home(st,compare=false){
  <div class="asideinfo"><span class="dot"></span><b>${h(db.packTitle)}</b><span class="push">${h(db.sourceVersion?'wh40kdc '+db.sourceVersion:db.points.date)}</span>
  <p>${inAndroid()?'军表保存在本机应用中。换机或卸载前，请从「备份与恢复」导出全部 JSON。':'军表仅保存在此浏览器。移动文件、更换浏览器或更新版本前，请先导出备份。'}</p></div></aside></div>`
 }
-export function pickPrice(db,u,summary){
- const m=createMember(db,u),t=price(u,count(m.models),(summary?.allies.seen.get(u.cardId)||0)+1,m.models);
- return (t?.points??u.costs[0]?.points??0)+m.gear.reduce((sum,g)=>sum+g.charge*g.count,0)+(summary?mandatoryFor(db.card.get(u.cardId),summary.upgrades.available)?.points||0:0)
-}
 function sectionTitle(section){
  const labels={'epic-hero':'史诗英雄','battleline':'战线','character':'人物','dedicated-transport':'专属运输载具','Every Model Has The Imperium Keyword':'帝国联军'};
  return Object.hasOwn(labels,section)?labels[section]:section
 }
-export function unitList(db,f,query,legends,all=false,act='add',dets=[],summary=null,group=''){
- const source=all?db.allies(f,dets):db.units(f,dets).filter(u=>!u.ally);
- const items=source.filter(u=>(legends||!u.legends)&&(!group||u.ally?.route===group)&&norm([searchable(u),u.section,u.ally?.label].join()).includes(norm(query)));
+// The archive is read-only. Roster selection has its own draft and prices.
+export function unitList(db,f,query,legends){
+ const q=norm(query),items=db.units(f).filter(u=>!u.ally&&(legends||!u.legends)&&norm([searchable(u),u.section].join()).includes(q));
  return items.slice(0,180).map(u=>{
-  const val=summary?pickPrice(db,u,summary):u.costs[0]?.points;
-  const stop=summary&&u.ally?summary.allies.reason(u,val)||((u.costs[0]?.points||0)>summary.limit?'高于战斗规模':''):'';
-  const tags=(u.ally?badge(u.ally.label):'')+(u.legends?badge('传奇'):'')+(u.cardId?'':badge('缺卡'));
-  const sub=u.ally?(u.ally.route==='agents'&&!u.legends?'联军专用价':db.points.factions.find(f=>f.id===u.fid)?.name):u.sectionEn!=='Units'?sectionTitle(u.section):'';
-  return `<button class="picker" data-a="${act}" data-v="${h(u.pid)}" ${stop?'disabled':''}><span><strong>${h(u.label)}　${tags}</strong><small>${h(u.en)}${sub?' · '+h(sub):''}</small></span><b>${val??'—'} 分${stop?'<small>'+h(stop)+'</small>':''}</b></button>`
+  const tags=(u.legends?badge('传奇'):'')+(u.cardId?'':badge('缺卡'));
+  const sub=u.sectionEn!=='Units'?sectionTitle(u.section):'';
+  return `<button class="picker" data-a="ref" data-v="${h(u.pid)}"><span><strong>${h(u.label)}　${tags}</strong><small>${h(u.en)}${sub?' · '+h(sub):''}</small></span><b>${u.costs[0]?.points??'—'} 分</b></button>`
  }).join('')+(items.length>180?'<p>请缩小搜索范围，当前仅展示前 180 项。</p>':items.length?'':'<div class="empty">没有匹配项</div>')
 }
 export function allyPanel(st,group=''){
@@ -92,14 +91,15 @@ export function cardView(db,entry,cardId=entry?.cardId){
  const protection=c.invulnerableNotes?.map(s=>({'Against melee attacks only':'仅限近战','Against ranged attacks only':'仅限射击','4+ against melee attacks':'近战特保 4+'}[s]||s));
  return head+warnings([c.priceWarning,...(protection||[]).map(t=>'特保 · '+t)].filter(Boolean))+`<p class="unit-keywords">${c.keywords.map(t=>'<span>'+h(keywordTitle(t))+'</span>').join(' · ')}${db.localize?'<small lang="en">'+h(c.keywords.join(' · '))+'</small>':''}</p>
  <div class="scroll profile-table"><table><thead><tr><th>模型</th><th>M</th><th>T</th><th>Sv</th><th>特保</th><th>W</th><th>Ld</th><th>OC</th></tr></thead><tbody>${c.profiles.map(p=>`<tr><td>${bilingual(modelTitle(p.name||c.name),p.name||c.name)}</td>${[p.M,p.T,p.SV,p.inv!=null?(p.inv?p.inv+'+':'—'):c.invulnerable.join('/')||'—',p.W,p.LD,p.OC].map((v,i)=>'<td data-stat="'+['M','T','Sv','特保','W','Ld','OC'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
- <div class="scroll weapon-table"><table><thead><tr><th>武器与关键词</th><th>射程</th><th>A</th><th>BS/WS</th><th>S</th><th>AP</th><th>D</th></tr></thead><tbody>${c.weapons.map(w=>`<tr><td>${bilingual(db.localize?profileTitle(w.name,c):db.wp.get(norm(w.name))||w.name,w.name)}${w.traits?.length?'<small class="trait-label">'+h(w.traits.map(t=>dual(traitTitle(t),t)).join(' · '))+'</small>':''}</td>${[w.range==='Melee'?'近战':w.range,w.A,w.BS_WS,w.S,w.AP,w.D].map((v,i)=>'<td data-stat="'+['射程','A',w.range==='Melee'?'WS':'BS','S','AP','D'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
- ${cardCount(c)}<h3>能力与换装</h3>${[...c.core,...c.rules,...c.abilities,...(c.wargearAbilities||[])].map(k=>`<div class="ability">${h(dual(abilityTitle(k,c),k))} <small>${h(c.effects?.[k]||'')}</small></div>`).join('')}
+ <details class="card-weapons"><summary>武器档位<span>${c.weapons.length}</span><small>射程 · A · 命中 · S · AP · D</small></summary><div class="scroll weapon-table"><table><thead><tr><th>武器与关键词</th><th>射程</th><th>A</th><th>BS/WS</th><th>S</th><th>AP</th><th>D</th></tr></thead><tbody>${c.weapons.map(w=>`<tr><td>${bilingual(db.localize?profileTitle(w.name,c):db.wp.get(norm(w.name))||w.name,w.name)}${traitList(db.localize?c:null,w,'trait-label')}</td>${[w.range==='Melee'?'近战':w.range,w.A,w.BS_WS,w.S,w.AP,w.D].map((v,i)=>'<td data-stat="'+['射程','A',w.range==='Melee'?'WS':'BS','S','AP','D'][i]+'">'+h(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
+ ${cardCount(c)}</details>
+ ${abilityView(db,c,entry)}
  ${(c.options||[]).map(t=>'<p>'+h(t)+'</p>').join('')}<p>${c.url?'<a href="'+h(c.url)+'" target="_blank" rel="noopener noreferrer">查看原始卡片 ↗</a>':''}　${h(c.source)}${c.reviewSave?'　·　特保经同版资料交叉核对':''}</p>`
 }
 export function database(st){
  const {db,dbf,dbq,legend,ref}=st;const u=db.byId.get(ref)||db.units(dbf)[0];
  return title('03　/　ARCHIVE','资料库',btn('source','数据版本与范围'),db.points.factions.length+' 份阵营价目表　/　'+db.cards.length+' 张数据卡　/　'+db.cards.reduce((n,c)=>n+c.weapons.length,0)+' 个武器档')+
- `<div class="split archive"><section class="panel pad"><div class="flex">${armySelect(db,dbf,'dbf','dbchapter')}<label><input type="checkbox" data-field="legend" ${legend?'checked':''}> 含传奇</label></div>${field('dbq',dbq,'class="full" placeholder="中英文搜索单位" type="search"')}<div id="catalog" class="pickerlist">${unitList(db,dbf,dbq,legend,false,'ref')}</div></section>
+ `<div class="split archive"><section class="panel pad"><div class="flex">${armySelect(db,dbf,'dbf','dbchapter')}<label><input type="checkbox" data-field="legend" ${legend?'checked':''}> 含传奇</label></div>${field('dbq',dbq,'class="full" placeholder="中英文搜索单位" type="search"')}<div id="catalog" class="pickerlist">${unitList(db,dbf,dbq,legend)}</div></section>
  ${cardBack()}<section id="detail" class="panel pad">${cardView(db,u)}</section></div>`
 }
 function memberEditor(st,m,j){
@@ -118,19 +118,37 @@ function memberEditor(st,m,j){
  ${kitPanel(db,m)}
  </article>`
 }
-export function editor(st){
+function rosterNotices(r,a,compact){
+ const event=eventInfo(r)+(r.exampleChange?'<div class="allybox">演示版已调整　'+h(r.exampleChange)+'</div>':'');
+ const allied=a.allies.byPid.size&&r.units.some(v=>v.members.some(m=>a.allies.byPid.has(m.pid)))?
+  '<div class="allybox"><strong>联军</strong>　'+a.allies.bars.map(h).join('　 /　')+a.allies.notes.map(n=>'<div>'+h(n)+'</div>').join('')+'</div>':'';
+ const notices=[...a.issues];
+ for(const [i,u]of r.units.entries()){
+  for(const m of u.members){
+   const f=a.fits.get(m);
+   if(f?.loose)notices.push('第 '+(i+1)+' 队 · '+memberTitle(m)+' · '+f.errors[0]+'（仍按当前配装计算）')
+  }
+  const vehicle=a.rides.byIndex.get(i);
+  if(vehicle)for(const note of vehicle.notes)notices.push('第 '+(i+1)+' 队 · '+vehicle.title+' · '+note)
+ }
+ const info=event+warnings(notices)+allied;
+ if(!compact||!info)return info;
+ const labels=[notices.length?notices.length+' 项编军提示':'',allied?'联军额度':'',event?'军表来源':''].filter(Boolean);
+ return `<details class="roster-notes"><summary class="${notices.length?'warn':''}">${labels.join(' · ')}</summary>${info}</details>`
+}
+export function editor(st,compact=false){
  const {db,r,i}=st,a=st.summary=inspect(db,r),line=a.lines[i],u=r.units[i];
- const ds=db.detachments(r.faction),ms=uniq([...ds.filter(d=>r.det.includes(d.name)).flatMap(d=>d.missions),r.mission].filter(Boolean));
+ const left=r.limit-a.total,review=a.lines.filter(l=>l.warnings.length);
  return title(btn('home','←　军表库','','link')+'　/　'+h(r.faction),h(r.name),btn('settings','军表设置')+btn('raw','原文与导出')+btn('versus','加入对局 →','','primary'))+
- `<div class="summary"><div><strong class="${a.total>r.limit?'warn':''}">${a.total}</strong> / ${r.limit} 分</div><span>${r.units.length} 单位　·　${a.models} 模型</span><span>${a.dp} DP　·　${h(r.mission||'任务未选')}</span><span class="push">${h(r.det.join(' / ')||'尚未选择团策')}</span>${btn('settings','调整团策','','link')}</div>
- ${eventInfo(r)}
- ${r.exampleChange?'<div class="allybox">演示版已调整　'+h(r.exampleChange)+'</div>':''}
- ${warnings(a.issues)}
- ${a.allies.byPid.size&&r.units.some(v=>v.members.some(m=>a.allies.byPid.has(m.pid)))?'<div class="allybox"><strong>联军</strong>　'+a.allies.bars.map(h).join('　 /　')+a.allies.notes.map(n=>'<div>'+h(n)+'</div>').join('')+'</div>':''}<div class="split editor">
- <aside class="panel pad"><div class="flex"><h2>作战编组</h2>${btn('addunit','＋ 添加单位','','primary push')}</div>
- <div class="unitlist">${r.units.map((v,k)=>`<button class="picker ${i===k?'active':''}" data-a="unit" data-v="${k}"><span><strong>${h(unitName(v))}</strong><small>${v.members.some(m=>a.allies.byPid.has(m.pid))?'联军　':''}${v.members.some(m=>m.warlord)?'★ 主将　':''}${v.members.length>1?'联合　':''}${v.members.reduce((s,m)=>s+count(m.models),0)} 模型　${a.lines[k].warnings.length?'<span class="warn">待核对</span>':''}</small></span><b>${a.lines[k].points}</b></button>`).join('')||'<p>点击「添加单位」开始编组。</p>'}</div></aside>
+ `<div class="summary"><div><strong class="${a.total>r.limit?'warn':''}">${a.total}</strong> / ${r.limit} 分</div><span>${r.units.length} 单位　·　${a.models} 模型</span><span>${a.dp} DP　·　${h(r.mission||'任务未选')}</span><span class="push">${h(chosenTitles(db,r).join(' / ')||'尚未选择团策')}</span>${btn('settings','调整团策','','link')}</div>
+ ${rosterNotices(r,a,compact)}<div class="split editor">
+ <aside class="panel pad"><div class="flex roster-head"><div><h2>单位列表</h2><small class="${left<0?'warn':''}">${left<0?'超出 '+(-left):'剩余 '+left} 分</small></div>
+ ${review.length?btn('checkunit',review.length+' 队待核',review[0].index,'link warn'):''}
+ ${btn('addunit','＋ 添加单位','','primary push')}</div>
+ ${rideLink(a)}
+ <div class="unitlist">${r.units.map((v,k)=>`<button class="picker ${i===k?'active':''}" data-a="unit" data-v="${k}"><span><strong>${h(unitName(v))}</strong><small>${a.rides.list.length?'第 '+(k+1)+' 队 · ':''}${v.members.some(m=>a.allies.byPid.has(m.pid))?'联军　':''}${v.members.some(m=>m.warlord)?'★ 主将　':''}${v.members.length>1?'联合　':''}${v.members.reduce((s,m)=>s+count(m.models),0)} 模型　${a.lines[k].warnings.length?'<span class="warn">待核对</span>':''}</small>${rideLabel(a,k)?'<small class="ride-tag">'+h(rideLabel(a,k))+'</small>':''}</span><b>${a.lines[k].points} 分</b></button>`).join('')||'<div class="start-list"><b>还没有单位</b><p>点「添加单位」可一次选多队。<br>加入后点单位名称，可调整配装和编组。</p></div>'}</div></aside>
  <div class="unitpage">${editNav(st,u)}${u?`<div class="flex unitbar"><small class="tag">单位 / ${String(i+1).padStart(2,'0')}</small><span class="push"></span>${btn('up','↑')+btn('down','↓')+btn('duplicate','复制单位')+btn('del','删除单位','','danger')}</div>
- ${warnings(line.warnings)}${u.members.map((m,j)=>memberEditor(st,m,j)).join('')}`:`<div class="panel empty newunit"><h2>从第一个单位开始</h2><p>添加角色和护卫后，可使用「联合 / 拆分」将其编入同一队。</p>${btn('addunit','＋ 添加单位','','primary')}</div>`}</div></div>`
+ ${rideLink(a,i)}${warnings(line.warnings)}${u.members.map((m,j)=>memberEditor(st,m,j)).join('')}`:`<div class="panel empty newunit"><h2>从第一个单位开始</h2><p>添加角色和护卫后，可使用「联合 / 拆分」将其编入同一队。</p>${btn('addunit','＋ 添加单位','','primary')}</div>`}</div></div>`
 }
 function armySelect(db,value,primary='faction',secondary='chapter'){
  const current=family(value);
@@ -146,7 +164,7 @@ export function setup(st){
  function check(d){
   const checked=r.det.includes(d.name),conflict=!checked&&d.unique&&selected.some(v=>v.unique===d.unique);
   const reason=conflict?'与已选团策同属「'+d.unique+'」':!checked&&overDP(r.limit,[...selected,d])?'剩余 DP 不足':'';
-  return `<label class="det ${reason?'locked':''}" title="${h(reason||d.en)}"><input type="checkbox" data-field="det" value="${h(d.name)}" ${checked?'checked':''} ${reason?'disabled':''}><span>${h(d.name)}　<b>${d.dp} DP</b><small>${h(d.missions.join('、'))}　${h(d.unique)}</small>${reason?'<small class="phone why-locked">'+h(reason)+'</small>':''}</span></label>`
+  return `<label class="det ${reason?'locked':''}" title="${h(reason||d.en)}"><input type="checkbox" data-field="det" value="${h(d.name)}" ${checked?'checked':''} ${reason?'disabled':''}><span>${h(detachmentTitle(d))}　<b>${d.dp} DP</b><small>${h(d.missions.join('、'))}　${h(d.unique)}</small>${reason?'<small class="phone why-locked">'+h(reason)+'</small>':''}</span></label>`
  }
  const titan=titans(db.factions(r.faction)[0]?.id);
  const heading=r.faction===SPACE?'星际战士通用团策':isMarine(r.faction)?'可用通用团策':'可选团策';

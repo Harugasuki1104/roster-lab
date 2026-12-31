@@ -1,14 +1,21 @@
+import {rideEditor} from './ride-view.mjs';
+import {forgetRide,reconcileRides} from './transport.mjs';
+import {rememberKit} from './kit-compact.mjs';
+import {adjustItem,resizeLoose} from './kit-steps.mjs';
 import {competitionSeed,addMissing} from './tournament.mjs';
 import {androidFiles,inAndroid} from './android.mjs';
 import {duelPage} from './duel.mjs';
 import {boardGuide} from './board-guide.mjs';
 import {unpackEmbedded} from './bundled.mjs';
 import {checkAtlas} from './terrain.mjs';
+import {rosterPicker} from './roster-pick-view.mjs';
 import {phoneNavigation,unitTools} from './phone.mjs';
 import {addAndJoin} from './join-candidates.mjs';
 import {moveMember,formationContext,fixRoles} from './formation.mjs';
-import {joinGuide,enhancementGuide} from './formation-view.mjs';
-import {syncMandatory,mandatoryFor,promotion,marksFor} from './upgrades.mjs';
+import {joinGuide} from './formation-view.mjs';
+import {enhancementGuide} from './enhancement-view.mjs';
+import {chooseMelee} from './armament.mjs';
+import {syncMandatory,addEnhancement,removeEnhancement,promotion,marksFor} from './upgrades.mjs';
 import {swapPanel} from './kit-view.mjs';
 import {memberTitle} from './labels-zh.mjs';
 import {fitMember,roleLabel} from './kit-fit.mjs';
@@ -19,12 +26,12 @@ import {eventPanel,openPack,changePack,liveActions,packPanel,packBanner,makeSamp
 import {alignAllies,titans} from './allies.mjs';
 import {normalizeArmy,chapterChecks} from './chapters.mjs';
 import {stamp,restoreBindings,refreshCosts} from './snapshot.mjs';
-import {catalog,createMember,number} from './catalog.mjs';
+import {catalog,number} from './catalog.mjs';
 import {openLibrary} from './persistence.mjs';
 import {backupView,storagePanel,saveLabel,storageNotice,versionsPanel,portablePage} from './backup-view.mjs';
 import {cloneRoster,decode,backup,merge,KEY} from './library.mjs';
 import {empty,fromText,inspect,members,toText} from './roster.mjs';
-import {h,btn,sel,field,options,warnings,home,rows,editor,setup,unitList,database,cardView,allyPanel,pickPrice} from './views.mjs';
+import {h,btn,sel,field,options,warnings,home,rows,editor,setup,unitList,database,cardView,allyPanel} from './views.mjs';
 import {renderMatch} from './match.mjs';
 export async function start(data,source,shell,mountMatrix){
  const $=id=>document.getElementById(id),root=$('root'),dlg=$('dialog');
@@ -37,13 +44,15 @@ export async function start(data,source,shell,mountMatrix){
  const storageKey=source.portable?KEY+':copy:'+source.portable.id:KEY+':community:'+(context.online?'download:':'')+pack.id;
  const examples=()=>pack.events?competitionSeed(pack):makeSamples(pack,db);
  const exampleCount=pack.events?.rosters.length||pack.presets?.length||0;
- let allyGroup='',rs=[],timer,dialogName='',temp,search='',leg=false,all=false,binding=-1,html='',lastFile='';
+ let rs=[],timer,dialogName='',temp,html='',lastFile='',added=null;
  let atlas=null;
  if(data.snapshot?.atlas)try{atlas=checkAtlas(await unpackEmbedded(data.snapshot.atlas))}
  catch{context.warning='未能打开内置地形，仍可导入手册。'}
  const st={banner:packBanner(context),db,rs,view:'home',query:'',filter:'',A:'',B:'',dbf:db.allNames[0],dbq:'',legend:false,i:0,j:0,r:null,focus:''};
  const phone=phoneNavigation(st,restoreScreen),files=androidFiles(toast);
  const boards=boardGuide(root,data.pdfKit,toast,atlas);
+ const rides=rideEditor({db,dlg,modal,close,edit});
+ const picker=rosterPicker({db,dlg,modal,allyPanel,apply:addTeams,bind:replaceCard});
  const duel=duelPage({root,dlg,db,library:()=>rs,modal,close,toast,mountMatrix});
  function restoreScreen(item,previous=false){
   close();
@@ -59,7 +68,8 @@ export async function start(data,source,shell,mountMatrix){
   }else if(view==='card'){view='db';st.focus='card';st.ref=item.ref}
   else if(view==='matrix'&&!html)view='compare';
   render(view,true);
-  if(previous&&phone.compact)window.scrollTo(0,phone.scroll())
+  if(previous&&phone.compact)window.scrollTo(0,phone.scroll());
+  if(added)revealAdded()
  }
  function revealUnit(){
   if(!phone.compact)document.querySelector('.picker.active')?.scrollIntoView({block:'nearest'})
@@ -156,11 +166,11 @@ export async function start(data,source,shell,mountMatrix){
     }
     if(doc.getElementById('gridbox')){
      doc.querySelector('noscript')?.remove();
-     mountMatrix(structuredClone(activeArmy),frame.contentWindow,doc)
+     mountMatrix(activeArmy,frame.contentWindow,doc)
     }
    };
    frame.srcdoc=html.slice(0,html.lastIndexOf('<script>'))+'</body></html>'
-  }else root.innerHTML=view==='editor'?editor(st):view==='db'?database(st):home(st,view==='compare');
+  }else root.innerHTML=view==='editor'?editor(st,phone.compact):view==='db'?database(st):home(st,view==='compare');
   if(view==='editor'&&scr)document.querySelector('.unitlist').scrollTop=scr;
   if(top)window.scrollTo(0,0)
  }
@@ -199,28 +209,41 @@ export async function start(data,source,shell,mountMatrix){
   a.download=file.replace(/[<>:"/\\|?*]/g,'_');a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
  }
  function open(r,i=0){close();st.r=r;st.i=i;st.j=0;st.focus='';render('editor',true)}
- function saveEdits(reason='编辑「'+st.r.name+'」前'){syncMandatory(db,st.r);st.r.modified=Date.now();sync(reason)}
+ function saveEdits(reason='编辑「'+st.r.name+'」前'){reconcileRides(db,st.r);syncMandatory(db,st.r);st.r.modified=Date.now();sync(reason)}
  function edit(top=false){saveEdits();render('editor',top)}
  function insert(r){rs.unshift(r);st.filter=st.query='';if(!st.A)st.A=r.id;else if(!st.B)st.B=r.id;sync('添加军表前');open(r)}
  function settings(isNew){
-  modal(isNew?'new':'settings',isNew?'新建军表':'军表设置',setup({db,r:temp}),btn('close','取消')+btn('apply',isNew?'创建并添加单位':'保存设置','','primary'))
+  modal(isNew?'new':'settings',isNew?'新建军表':'军表设置',setup({db,r:temp}),btn('close','取消')+btn('apply',isNew?(phone.compact?'创建军表':'创建并添加单位'):'保存设置','','primary'))
  }
- let replacement=null;
- function pickerSummary(){
-  if(binding<0)return st.summary;
-  if(!replacement){
-   const draft=structuredClone(st.r);
-   draft.units[st.i].members.splice(binding,1);
-   if(!draft.units[st.i].members.length)draft.units.splice(st.i,1);
-   replacement=inspect(db,draft)
-  }
-  return replacement
+ function revealAdded(){
+  const batch=added;added=null;
+  if(st.r!==batch.roster||st.view!=='editor')return;
+  const rows=root.querySelectorAll('.unitlist [data-a=unit]');
+  for(let i=batch.first;i<rows.length;i++)rows[i].classList.add('recent');
+  if(!phone.compact){revealUnit();return}
+  // Back from the unit page restores a browser scroll position after popstate.
+  // Wait until then, and keep the whole batch on screen when it fits.
+  requestAnimationFrame(()=>{
+   const first=rows[batch.first],last=rows[rows.length-1];
+   if(!first?.isConnected||st.focus)return;
+   const height=last.getBoundingClientRect().bottom-first.getBoundingClientRect().top;
+   (height<window.innerHeight-165?last:first).scrollIntoView({block:'nearest'})
+  })
  }
- function pickerRows(){
-  return unitList(db,st.r.faction,search,leg,all,'add',st.r.det,pickerSummary(),all?allyGroup:'')
+ function addTeams(teams){
+  const first=st.r.units.length;
+  st.r.units.push(...teams);
+  close();saveEdits('添加单位前');
+  added={roster:st.r,first};
+  if(phone.compact&&st.focus==='unit')return phone.backTo('editor');
+  st.i=first;st.j=0;st.focus='';
+  render('editor',!phone.compact);revealAdded()
  }
- function picker(){
-  modal('pick',binding===-1?'添加单位':'更换数据卡',`<div class="flex pickfilters">${field('search',search,'class="grow" placeholder="输入单位中文或英文名" type="search" autofocus')}<label><input type="checkbox" data-field="leg" ${leg?'checked':''}> 传奇</label><label><input type="checkbox" data-field="all" ${all?'checked':''}> 联军</label></div>${all?allyPanel({summary:pickerSummary()},allyGroup):''}<div id="picker">${pickerRows()}</div>`)
+ function replaceCard({i,j},item){
+  const old=st.r.units[i].members[j];
+  if(!confirm('将绑定新卡并换成默认配装，保留角色分工、主将和强化。原文仍可查阅。'))return;
+  Object.assign(old,item,{role:old.role,warlord:old.warlord,upgrades:old.upgrades});
+  close();edit(true);revealUnit()
  }
  function launch(go=false){
   const pair=[st.A,st.B].map(id=>rs.find(r=>r.id===id));
@@ -241,22 +264,25 @@ export async function start(data,source,shell,mountMatrix){
   st.j=Math.max(0,r.units[st.i].members.indexOf(moving));
   close();edit(true);revealUnit()
  }
- function refit(member,p){
+ function refit(member,p,restore=null){
   const team=st.r.units[st.i],ctx=formationContext(db,st.r),trial={...member};
   writePlan(db,trial,p);
   const errors=ctx.errors(team.members.map(x=>x===member?trial:x));
   if(errors.length&&!ctx.errors(team.members).length)throw Error(errors[0]);
   Object.assign(member,trial);refreshCosts(db,st.r);
-  close();edit();toast('配装已更新，已重算人数与费用')
+  close();edit();if(restore)restore();else toast('配装已更新，已重算人数与费用')
  }
- function onClick(el){
+ function onClick(el,keyboard){
   const a=el.dataset.a,v=el.dataset.v,i=+v,r=st.r,u=r?.units[st.i],j=Number(el.closest('[data-m]')?.dataset.m??0),m=u?.members[j];
+  if(dlg.open&&dialogName==='pick'&&a!=='close')return picker.action(a,v,keyboard);
   if(dlg.open&&dialogName==='unittools'&&a!=='close')close();
   if(['home','compare','db','maps','duel'].includes(a)){
    if(phone.compact&&((st.view==='matrix'&&a==='compare')||(st.view==='editor'&&a==='home'&&!st.focus)))return phone.backTo(a);
    st.focus='';close();return render(a,true)
   }
   switch(a){
+   case 'embark':rides.open(r,i);return;
+   case 'ridesave':case 'rideauto':case 'ridegun':if(dialogName==='rides')rides.act(el);return;
    case 'outline':phone.backTo('editor');return;
    case 'index':phone.backTo('db');return;
    case 'member':if(u?.members[i]){st.j=i;render('editor',true)}return;
@@ -272,7 +298,7 @@ export async function start(data,source,shell,mountMatrix){
     if(titans(db.factions(temp.faction)[0]?.id))temp.mission='占领与坚守';
     temp.name=temp.name.trim()||'未命名军表';
     const isNew=dialogName==='new';close();
-    if(isNew){insert(temp);binding=-1;search=allyGroup='';leg=all=false;picker()}else{Object.assign(r,temp);edit()}
+    if(isNew){insert(temp);if(!phone.compact)picker.begin(temp)}else{Object.assign(r,temp);edit()}
     return
    }
    case 'import':modal('import','粘贴黑图书馆军表',`${context.builtin?'<div class="notice">当前使用虚构卡片。导入其他阵营前，请先加载配套数据包。 '+btn('packs','管理数据包','','link')+'</div>':''}<p>从标题复制到最后一项装备，保留模型行的缩进。相同编码会新建独立记录。</p><textarea id="pasted" autofocus placeholder="在这里粘贴导出的完整军表"></textarea><div id="importerr"></div>`,btn('close','取消')+btn('parse','识别军表 →','','primary'));return;
@@ -286,7 +312,7 @@ export async function start(data,source,shell,mountMatrix){
    case 'revise':document.querySelector('[data-a="import"]').click();$('pasted').value=temp.source;return;
    case 'accept':{
     const first=inspect(db,temp).lines.findIndex(l=>l.warnings.length);
-    insert(temp);if(first>=0){
+    insert(temp);if(first>=0&&!phone.compact){
      const ix=temp.units[first].members.findIndex(m=>!fitMember(db,m).ok);
      focusUnit(first,Math.max(0,ix));render('editor',true);revealUnit()
     }return
@@ -302,7 +328,10 @@ export async function start(data,source,shell,mountMatrix){
    case 'switch':[st.A,st.B]=[st.B,st.A];render();return;
    case 'versus':st.A=r.id;if(st.B===r.id)st.B=rs.find(x=>x!==r)?.id||'';render('compare',true);return;
    case 'launch':case 'go':return launch(a==='go');
-   case 'exportmatrix':download(lastFile+' · 攻防矩阵.html',html,'text/html');return;
+   case 'exportmatrix':{
+    const current=html.replace(/^const army=[^\n]*;/m,()=> 'const army='+JSON.stringify(activeArmy).replace(/</g,'\\u003c')+';');
+    download(lastFile+' · 攻防矩阵.html',current,'text/html');return
+   }
    case 'scope':modal('scope','计算范围',`<p><strong>${h(lastFile)}</strong></p><p>含武器档、关键词、模型分层及已实现的条件。每格独立，默认按满编、可见、可接战计算。未实现的阵营与角色技能不自动计入，请查看矩阵内「计算口径」。</p>${warnings(st.scope)}`);return;
    case 'events':modal('events','上位军表参考',eventPanel(),btn('packs','数据包'));return;
    case 'packs':case 'source':modal('packs','本地数据包',packPanel(context));return;
@@ -332,26 +361,16 @@ export async function start(data,source,shell,mountMatrix){
    case 'saveall':download('军表工坊-'+new Date().toISOString().slice(0,10)+'.json',backup(rs),'application/json');return;
    case 'restore':$('open').click();return;
    case 'examples':{const n=addMissing(rs,examples().map(migrate));close();if(n)sync('补回样表前');render('home');toast(n?'已补回 '+n+' 份样表':'样表已在军表库中');return}
-   case 'raw':modal('raw','军表文本',`<p>当前编组　·　完整还原请使用 JSON</p><div class="copy-tools flex">${btn('copylist','复制军表')}<span class="copy-result" role="status"></span></div><textarea readonly aria-label="军表文本">${h(toText(db,r))}</textarea>${r.source?'<details><summary>查看导入时的原文与提示</summary>'+warnings(r.warnings||[])+'<pre>'+h(r.source)+'</pre></details>':''}`,btn('saveone','保存 JSON',rs.indexOf(r))+btn('txt','导出 TXT','','primary'));return;
+   case 'raw':modal('raw','军表文本',`<p>${r.units.some(u=>u.ride)?'纯文本不含搭乘与射击孔选枪。请用 JSON 完整保存。':'当前编组　·　完整还原请使用 JSON'}</p><div class="copy-tools flex">${btn('copylist','复制军表')}<span class="copy-result" role="status"></span></div><textarea readonly aria-label="军表文本">${h(toText(db,r))}</textarea>${r.source?'<details><summary>查看导入时的原文与提示</summary>'+warnings(r.warnings||[])+'<pre>'+h(r.source)+'</pre></details>':''}`,btn('saveone','保存 JSON',rs.indexOf(r))+btn('txt','导出 TXT','','primary'));return;
    case 'txt':download(r.name+'.txt',toText(db,r));return;
-   case 'unit':if(r.units[i]){focusUnit(i);render('editor',true)}return;
-   case 'addunit':case 'rebind':replacement=null;binding=a==='rebind'?j:-1;search=allyGroup='';leg=all=false;picker();return;
-   case 'add':{
-    if(!db.available(r.faction,r.det,all).some(q=>q.pid===v))throw Error('当前战团不可加入这个单位');
-    const chosen=db.byId.get(v),rule=st.summary.allies.byPid.get(v);
-    if(rule){
-     const context=pickerSummary();
-     const reason=context.allies.reason({...chosen,ally:rule},pickPrice(db,chosen,context));
-     if(reason)throw Error(reason)
-    }
-    const item=createMember(db,chosen);
-    if(binding>=0){
-     const old=u.members[binding];
-     if(!confirm('将绑定新卡并换成默认配装，保留角色分工、主将和强化。原文仍可查阅。'))return;
-     Object.assign(old,item,{role:old.role,warlord:old.warlord,upgrades:old.upgrades})
-    }else focusUnit(r.units.push({members:[item]})-1);
-    close();edit(true);revealUnit();return
+   case 'checkunit':{
+    const team=r.units[i];if(!team)return;
+    const k=team.members.findIndex(m=>!fitMember(db,m).ok);
+    focusUnit(i,Math.max(0,k));render('editor',true);revealUnit();return
    }
+   case 'unit':if(r.units[i]){focusUnit(i);render('editor',true)}return;
+   case 'addunit':picker.begin(r);return;
+   case 'rebind':picker.begin(r,{i:st.i,j});return;
    case 'card':modal('card',h(memberTitle(m)),cardView(db,db.byId.get(m.pid),m.cardId));return;
    case 'ref':
     st.ref=v;st.focus='card';
@@ -360,7 +379,7 @@ export async function start(data,source,shell,mountMatrix){
     return;
 
    case 'duplicate':{
-    const v=structuredClone(u);v.members.forEach(m=>m.warlord=false);
+    const v=forgetRide(structuredClone(u));v.members.forEach(m=>m.warlord=false);
     const candidate=inspect(db,{...r,units:[...r.units,v]});
     const blocked=candidate.allies.bad.find(b=>!st.summary.allies.bad.includes(b)&&/上限|不可重复|不能混编/.test(b));
     const extra=candidate.upgrades.issues.find(x=>!st.summary.upgrades.issues.includes(x));
@@ -382,21 +401,30 @@ export async function start(data,source,shell,mountMatrix){
     else st.j=Math.min(st.j,u.members.length-1);
     edit(true);return
    }
-   case 'delup':{
-    const e=st.summary.upgrades.held.get(m.upgrades[i]);
-    if(!e?.mandatory||mandatoryFor(db.card.get(m.cardId),st.summary.upgrades.available)!==e)m.upgrades.splice(i,1);
-    break
+   case 'delup':removeEnhancement(st.summary.upgrades,db.card.get(m.cardId),m,i);break;
+   case 'primarypick':{
+    const [slot,option,all]=v.split(':').map(Number);
+    chooseMelee(db,st.summary,m,slot,option,!!all);break
+   }
+   case 'takeup':{
+    if(dialogName!=='eligibility'||!m)return;
+    addEnhancement(inspect(db,r).upgrades,u,m,i);
+    close();break
    }
    case 'resolve':m.notes=[];m.checkGear=false;break;
    case 'joins':whoJoined=j;modal('joins',h(memberTitle(m))+' · 联合名单',joinGuide(st,m,j),btn('close','关闭'));return;
    case 'recruit':if(dialogName==='joins'){addAndJoin(db,r,st.i,v);close();if(phone.compact)st.j=r.units[st.i].members.length-1;edit(phone.compact);toast('已添加成员并按名单联合')}return;
    case 'joinapply':if(dialogName==='joins')relocate(whoJoined,i);return;
    case 'fixroles':fixRoles(db,r,st.i);break;
-   case 'eligibility':modal('eligibility',h(memberTitle(m))+' · 强化条件',enhancementGuide(st,m),btn('close','关闭'));return;
+   case 'eligibility':modal('eligibility',h(memberTitle(m))+' · 强化与升级',enhancementGuide(st,m),btn('close','关闭'));return;
+   case 'kitstep':{
+    const restore=rememberKit(el);
+    adjustItem(db,m,i);refreshCosts(db,r);edit();restore();return
+   }
    case 'kitswap':{
     const fit=fitMember(db,m);if(!fit.ok)return;
     const group=cohorts(fit.plan).find(g=>g.idx===i),actions=editsFor(fit.plan,group);
-    swap={m,fit,actions};
+    swap={m,fit,actions,restore:rememberKit(el)};
     modal('kitswap','换装 · '+h(roleLabel(fit.kit,group.role)),swapPanel(fit.plan,group,actions),btn('close','取消'));return
    }
    case 'kitapply':{
@@ -404,7 +432,7 @@ export async function start(data,source,shell,mountMatrix){
     const n=Number(el.closest('.swap')?.querySelector('select[data-amount]')?.value||1);
     const p=applyChange(swap.fit.plan,swap.actions[i],n);
     if(!p)throw Error('本次选择超过换装限额');
-    refit(swap.m,p);swap=null;return
+    refit(swap.m,p,swap.restore);swap=null;return
    }
    case 'kitfix':{
     const action=repairOptions(db,m)[i];
@@ -426,9 +454,9 @@ export async function start(data,source,shell,mountMatrix){
   if(['query','filter'].includes(k)){st[k]=v;$('rows').innerHTML=rows(st);return}
   if(['A','B'].includes(k)){st[k]=v;render();return}
   if(k==='dbf'||k==='dbchapter'||k==='legend'){if(k==='legend')st.legend=b;else st.dbf=v;st.ref='';st.dbq='';st.focus='';render();return}
-  if(k==='dbq'){st.dbq=v;$('catalog').innerHTML=unitList(db,st.dbf,v,st.legend,false,'ref');return}
-  if(k==='search'||k==='allygroup'){if(k==='search')search=v;else allyGroup=v;$('picker').innerHTML=pickerRows();return}
-  if(k==='leg'||k==='all'){if(k==='leg')leg=b;else all=b;picker();return}
+  if(k==='dbq'){st.dbq=v;$('catalog').innerHTML=unitList(db,st.dbf,v,st.legend);return}
+  if(dlg.open&&dialogName==='rides')return rides.change(el);
+  if(dlg.open&&dialogName==='pick')return picker.change(k,el);
   if(dlg.open&&['settings','new'].includes(dialogName)){
    if(k==='name'){temp.name=v;return}
    if(k==='limit'){
@@ -461,24 +489,23 @@ export async function start(data,source,shell,mountMatrix){
    case 'override':m.override=v===''?null:nn;break;
    case 'move':if(v!=='')relocate(j,+v);return;
    case 'kitsize':{
-    const {plan}=fitMember(db,m),counts=plan?.kit.sizes[+v];
+    const {plan,loose,kit}=fitMember(db,m),counts=kit?.sizes[+v];
+    if(loose){
+     const restore=rememberKit(el);resizeLoose(db,m,counts);refreshCosts(db,r);edit();restore();return
+    }
     if(!counts)throw Error('无效的模型组成');
     const p=resized(plan,counts);
     if(!p)throw Error('该编制无法应用当前配装');
     if(plan.vs.some(x=>x.assigned.length)&&p.slots.length<=plan.slots.length&&!confirm('将按新人数重算换装上限。\n'+changeText(plan.kit,inventory(plan),inventory(p))+'\n确认调整？')){render();return}
-    return refit(m,p)
+    return refit(m,p,rememberKit(el))
    }
    case 'matchitem':if(v){matchLine(db,m,i,v);refreshCosts(db,r)}break;
-   case 'pick':if(!g||v!=='-1'&&!g.indices.includes(+v))throw Error('该武器没有此档位');g.pick=+v;break;
-   case 'enhance':if(v!==''){
-    const a=inspect(db,r).upgrades,e=a.available[+v],block=a.reason(m,u,e);
-    if(block)throw Error(block);
-    m.upgrades.push({name:e.name,points:e.points,detId:e.detId})
-   }break;
+   case 'pick':if(!g||v!=='-1'&&!g.indices.includes(+v))throw Error('该武器没有此档位');{const restore=rememberKit(el);g.pick=+v;edit();restore();return}
+   case 'mainhand':chooseMelee(db,st.summary,m,i,+v);break;
   }
   edit()
  }
- document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)try{onClick(el)}catch(ex){error(ex)}});
+ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el)try{onClick(el,e.detail===0)}catch(ex){error(ex)}});
  for(const ev of ['input','change'])document.addEventListener(ev,e=>{
   const el=e.target;if(!el.dataset?.field||e.isComposing)return;
   const live=['search','query','dbq','name','limit'].includes(el.dataset.field);

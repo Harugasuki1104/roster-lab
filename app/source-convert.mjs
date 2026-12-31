@@ -1,5 +1,6 @@
 import {compliant,supplements} from './chapters.mjs';
 import {norm} from './catalog.mjs';
+import {checkProfile} from './pack-schema.mjs';
 import {expandAliases} from './gear-zh.mjs';
 import {release} from './online-source.mjs';
 import {reviewedFields} from './source-review.mjs';
@@ -44,6 +45,10 @@ function keyword(k){
   const target=p.target_keyword||(light?'Non-Monster/Vehicle':'Unspecified');
   return 'Anti-'+target+' '+p.threshold+'+'
  }
+ const omit=p.excluded_target_keywords;
+ if(Array.isArray(omit)&&omit.length===2&&omit.includes('Monster')&&omit.includes('Vehicle')){
+  return tag(k.keyword_id.replaceAll('-',' '))+(p.value!=null?' '+p.value:'')+' : Non-Monster/Vehicle'
+ }
  const label=['twin-linked','close-quarters'].includes(k.keyword_id)?k.keyword_id:k.keyword_id.replaceAll('-',' ');
  return tag(label)+(p.value!=null?' '+p.value:'')+(p.target_keyword?' : '+p.target_keyword:'')
 }
@@ -78,6 +83,24 @@ function restriction(e,units,abilities,itemName){
  if(e.equipable_by_epic_hero)spec.corsair=true;
  return spec
 }
+// Enhancement weapons are not part of a unit's default weapon_ids. Resolve
+// them before that filter, without adding an exchange option to the card.
+function enhancementFields(e,env){
+ const ability=env.abilities.get(e.ability_id),fx=ability?.effect;
+ const info={ruleStamp:typeof ability?.source_digest==='string'?ability.source_digest.slice(0,16):'',upgradeTag:!!e.upgrade_tag};
+ if(fx?.type!=='weapon-grant')return info;
+ const all=env.grants.get(fx.modifier?.weapon_id)||[],same=all.filter(v=>v.faction_id===ability.faction_id);
+ // Some detachments reference weapons in a parent faction.
+ const source=same.length===1?same[0]:all.length===1?all[0]:null;
+ try{
+  if(source&&fx.target==='this-model'&&Array.isArray(source.profiles)&&source.profiles.length&&source.profiles.length<=16){
+   const rows=weaponProfiles(source);
+   for(const w of rows)checkProfile(w,e.name);
+   return {...info,granted:rows}
+  }
+ }catch{/* Keep other cards and flag this one grant instead of losing the pack. */}
+ return {...info,brokenGrant:true}
+}
 function detachment(d,f,local,env){
  const name=detLabels[d.id]||tidy(d.name),did=f.id+'/det-'+d.id;
  const keys=d.id==='deathwatch-support'&&!d.enhancement_ids.length?['beacon-angelis-black-spear-task-force-deathwatch']:d.enhancement_ids;
@@ -86,7 +109,7 @@ function detachment(d,f,local,env){
   const en=tidy(e.name),label=Object.keys(enhancementLabels).find(n=>k.startsWith(n+'-'));
   const spec=restriction(e,local,env.abilities,id=>env.names.get(id)||id);
   env.pack.eligibility[did+'|'+en]=spec;
-  return {name:label?enhancementLabels[label]:en,en,points:e.cost}
+  return {name:label?enhancementLabels[label]:en,en,points:e.cost,...enhancementFields(e,env)}
  });
  return {id:did,name,en:tidy(d.name),dp:d.detachment_points,missions:d.force_dispositions.map(k=>missionLabels[k]),
   unique:(d.tags||[]).join(','),enhancements}
@@ -123,14 +146,27 @@ function makeUnit(u,local,env){
   ...(u.reviewSave?{reviewSave:true}:{}),
   weapons:[...weaponIds].flatMap(k=>weaponProfiles(getWeapon(k))),
   keywords:u.keywords.map(tag),factionKeywords:u.faction_keywords.map(tag),core:[],abilities:[],rules:[],
-  composition:[],compositionOptions:[],equipment:[],leads:join.leads,options:[],wargearAbilities:[]
+  composition:[],compositionOptions:[],equipment:[],leads:join.leads,options:[],wargearAbilities:[],abilityRefs:[]
  };
+ if(u.faction_id==='adeptus-astartes')c.wing=(Array.isArray(u.conditional_keywords)&&u.conditional_keywords.find(x=>x?.required_faction_keyword==='Dark Angels'&&['Ravenwing','Deathwing'].includes(x.keyword))?.keyword)||'';
  if(env.pack.cardsById.has(id))throw Error('单位标识冲突 '+id);
  env.pack.cardsById.add(id);
+ const seats=u.transport_capacity?.capacity,exclude=u.transport_capacity?.exclusion_keywords;
+ if(c.keywords.includes('TRANSPORT')&&Number.isSafeInteger(seats)&&seats>0&&seats<=500){
+  c.transportSeats=seats;
+  if(Array.isArray(exclude))c.transportExcluded=exclude.filter(s=>typeof s==='string'&&s.length<80).map(s=>s.toUpperCase())
+ }
  for(const ref of u.ability_ids){
-  const a=env.abilities.get(ref.id||ref);
-  if(!a)continue;
+  const ruleId=ref?.id||ref,a=env.abilities.get(ruleId);
+  if(!a){
+   if(typeof ruleId==='string'&&ruleId)c.abilityRefs.push([ruleId,'','','',ruleId,'unit']);
+   continue
+  }
   const k=tidy(a.name),v=ref.value;
+  // Keep the stable reference and per-unit parameters, not the rules prose.
+  // Rules with the same name can mean different things even within a faction.
+  const group=a.ability_type==='core'?'core':a.ability_type==='faction'||k==='Daughters of the Abyss'?'army':ref.wargear?'gear':'unit';
+  c.abilityRefs.push([ruleId,typeof a.source_digest==='string'?a.source_digest.slice(0,16):'',String(v??''),String(ref.wargear||''),k,group]);
   if(a.ability_type==='core')c.core.push(k+(v!=null?' '+v+(ref.id==='feel-no-pain'?'+':''):''));
   else if(a.ability_type==='faction'||k==='Daughters of the Abyss')c.rules.push(k);
   else if(!ref.wargear)c.abilities.push(k)
@@ -190,6 +226,12 @@ export function convertSource(bundle,source=release,review){
   layouts:new Map(b.unit_compositions.map(c=>[key(c.faction_id,c.unit_id),c])),
   enh:new Map(b.enhancements.map(e=>[e.id,e]))
  };
+ env.grants=new Map();
+ const grantIds=new Set(b.abilities.filter(x=>x?.effect?.type==='weapon-grant').map(x=>x.effect.modifier?.weapon_id).filter(Boolean));
+ for(const w of bundle.weapons)if(w&&grantIds.has(w.id)){
+  if(!env.grants.has(w.id))env.grants.set(w.id,[]);
+  env.grants.get(w.id).push(w)
+ }
  for(const w of b.weapons)env.names.set(w.id,weaponName(w));
  for(const [k,en] of Object.entries(expandAliases(aliases).weapons))for(const n of en)if(!env.gearZh.has(norm(n)))env.gearZh.set(norm(n),k);
  for(const a of b.leader_attachments){

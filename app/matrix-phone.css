@@ -1,3 +1,4 @@
+.compactText{display:none}
 /* The exported file and sandboxed preview share the same phone UI. */
 #phoneState{display:none}
 .axisTarget{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;cursor:pointer}
@@ -306,3 +307,8 @@
  #phase button{font-size:11px;padding-inline:1px}
  .toolbar .metric button{padding-inline:4px}
 }
+
+.deck-axis{color:#00695d;font-weight:750}
+#matrix th.selected .deck-axis,#matrix th.active .deck-axis{color:inherit}
+@media(max-width:500px){.axisName.deck-axis{font-size:11px;letter-spacing:-.15px}}
+.deck-note{background:#eef8f5;color:#14554e;padding:10px 12px;border-radius:8px;border-left:3px solid #157669;font-size:13px;line-height:1.65;margin:8px 0 12px}

@@ -1,7 +1,6 @@
 import {memberTitle} from './labels-zh.mjs';
 import {joinCandidates} from './join-candidates.mjs';
 import {h,btn,sel,badge} from './html.mjs';
-import {conditionText,capOf,marksFor,promotion,mandatoryFor} from './upgrades.mjs';
 import {uniq} from './catalog.mjs';
 
 export function joinSelect(st,m,j){
@@ -37,29 +36,3 @@ export function joinGuide(st,m,j){
  <h3>当前阵营的联合名单</h3><p>按当前战团、已选团策及联军路径筛选，实际可用名额以上方为准。</p>
  ${cols.map(([t,xs])=>'<div class="join-choice"><b>'+t+'</b><div>'+uniq(xs).map(badge).join(' ')+'</div></div>').join('')||'<p>当前阵营没有可与此单位联合的对象。运输载具搭载乘员不占联合位。</p>'}`
 }
-export function upgradeSelect(st,m){
- const {r,summary:q,i,db}=st,group=r.units[i],c=db.card.get(m.cardId);
- const a=q.upgrades,opts=a.available.flatMap((e,k)=>a.reason(m,group,e)?[]:[[k,e.name+' · '+e.points+' 分 / '+e.det+(e.upgrade?' · 升级':'')]]);
- const held=m.upgrades.map((x,j)=>{
-  const spec=a.held.get(x);
-  return spec?.mandatory&&mandatoryFor(c,a.available)===spec?badge(x.name+' +'+x.points+' · 团策必选'):btn('delup',h(x.name)+' +'+x.points+' ×',j,'minor')
- }).join('');
- const used=group.members.find(x=>x.upgrades.some(t=>!a.held.get(t)?.mandatory));
- const placeholder=opts.length?'＋ 选择强化或升级':used?'本队名额已用':!a.available.length?'请先选择团策':'暂无适用强化';
- const as=promotion(c,r.det),marks=marksFor(c,r.det);
- const tools=as?`<label><input type="checkbox" data-field="asCharacter" ${m.asCharacter?'checked':''}> 取得角色关键词</label>`:marks.length?sel('mark',[['','选择混沌印记'],...marks],m.mark||''):'';
- return `<div class="flex space enhrow">${tools}${held}${used?'':sel('enhance',[['',placeholder],...opts],'','aria-label="选择强化或升级" '+(opts.length?'':'disabled'))}
- ${a.available.length?btn('eligibility','强化条件','','link'):''}${used&&used!==m?'<small>共用名额已由'+h(used.name)+'占用</small>':''}</div>`
-}
-export function enhancementGuide(st,m){
- const {summary:q,r,i}=st,a=q.upgrades,group=r.units[i];
- return `<p>全军已选 ${a.counts.size} / ${a.cap===Infinity?'—':a.cap} 种。普通强化通常仅限角色，升级可授予符合条件的非角色。每个单位含联合成员共用一项，重复升级按一种计算，每份都支付点数。</p>
- ${a.available.map(e=>{
-  const reason=a.reason(m,group,e),tag=e.mandatory?'必选能力':e.upgrade?'升级':'强化';
-  const owned=m.upgrades.some(x=>a.held.get(x)===e);
-  return `<div class="eligibility"><div class="flex"><strong>${h(e.name)}</strong>${badge(tag)}<span class="push">${e.points} 分</span></div>
-  <small>${h(e.det)}　${e.mandatory?'':(a.counts.get(e.name)||0)+' / '+capOf(e)+' 份'}　·　${h(conditionText(e))}</small>
-  <div class="${!owned&&reason?'blocked':'available'}">${owned?'本单位已携带':h(reason||'可选')}</div></div>`
- }).join('')}`
-}
-

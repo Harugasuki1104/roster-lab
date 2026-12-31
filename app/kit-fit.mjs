@@ -56,7 +56,7 @@ function assignBag(kit,m,keys){
   a[k]=(a[k]||0)+quantity;total[k]=(total[k]||0)+quantity
  }
  // The turret is a conditional datasheet ability. Some list formats omit its token.
- if(supportTurret(kit.c)&&!total.supportturret)total.supportturret=shared.supportturret=1;
+ if(!m.directGear&&supportTurret(kit.c)&&!total.supportturret)total.supportturret=shared.supportturret=1;
  return {total,personal,shared,errors}
 }
 // Exact multiset cover. A card can require a joint exchange, an optional item
@@ -126,6 +126,48 @@ export function allowance(kit,r,counts){
  const scope=r.perRole!=null?'名'+roleLabel(kit,r.perRole):'人';
  return (r.per?'每 '+r.per+' '+scope+'可选 '+(r.max||1)+' 件，':'')+'当前上限 '+quantityLimit(r,counts)
 }
+// Explain proven shortfalls only. Count equipment pieces, not firing profiles.
+// A weapon with two alternate profiles is still one item in its class.
+function missingWeapons(kit,counts,stock,m,choices){
+ const all=slotsOf(kit,counts),slots=all.filter(s=>s.role!==-1);
+ if(kit.sizes.filter(size=>sum(size)===sum(counts)).length!==1)return [];
+ const messages=[];
+ for(const melee of [true,false]){
+  const keys=new Set([...kit.index.values()].filter(x=>x.indices.some(i=>{
+   const range=kit.c.weapons[i]?.range;
+   return !!range&&(range==='Melee')===melee
+  })).map(x=>x.key));
+  const numberOf=items=>sum(Object.entries(items).map(([k,n])=>keys.has(k)?n:0));
+  const minima=new Map();
+  const required=slots.map(slot=>{
+   if(!minima.has(slot)){
+    const variants=variantsFor(kit,slot).variants;
+    const least=variants.reduce((n,v)=>Math.min(n,numberOf(v.owned)),Infinity);
+    minima.set(slot,Number.isFinite(least)?least:0)
+   }
+   return minima.get(slot)
+  });
+  const need=sum(required),have=numberOf(stock.total);
+  if(have>=need){
+   // An upper bound from all local choices (including collective equipment)
+   // is safe even if squad limits make the true maximum lower.
+   const maxima=new Map();
+   for(const s of new Set(all))maxima.set(s,variantsFor(kit,s).variants.reduce((n,v)=>Math.max(n,numberOf(v.owned)),0));
+   const upper=sum(all.map(s=>maxima.get(s)));
+   if(have>upper)messages.push((melee?'近战':'远程')+'武器超额 · 全队最多 '+upper+' 件，现有 '+have+' 件');
+   continue
+  }
+  const missing=[];
+  if(!numberOf(stock.shared))for(const [j,roles]of choices.entries()){
+   if(roles.length!==1)continue;
+   const amounts=required.filter((_,k)=>slots[k].role===roles[0]);
+   if(amounts.length&&numberOf(stock.personal[j])<Math.min(...amounts)*m.models[j].count)missing.push(m.models[j].name)
+  }
+  const who=missing.length===1&&m.models.length>1?'，请核对「'+missing[0]+'」':'';
+  messages.push((melee?'近战':'远程')+'武器不足 · 全队至少需要 '+need+' 件，现有 '+have+' 件'+who)
+ }
+ return messages
+}
 function explain(kit,counts,stock,m,choices,problem){
  const messages=[],base=new Set(kit.roles.flatMap(r=>r.sets.flatMap(s=>s.base)));
  const rules=kit.rules,total=stock.total;
@@ -135,10 +177,11 @@ function explain(kit,counts,stock,m,choices,problem){
  for(const [i,r]of rules.entries()){
   const tag=r.give.map(g=>labels(kit,g)).join(' / ');
   const eligible=legalRoles(kit,r);
+  const scope=eligible.length===kit.roles.length&&!r.unit?'全队':eligible.map(k=>roleLabel(kit,k)).join('、');
   if(r.all){
    const used=r.give.filter(g=>g.some(k=>!base.has(k)&&total[k]));
    if(used.length>1||used.length&&(r.take||[]).some(k=>total[k]&&!used[0].includes(k))||problem?.code==='all'&&problem.i===i){
-    messages.push((r.who!=null?roleLabel(kit,r.who)+'须统一换装':'全队须统一换装')+'，'+[labels(kit,r.take||[]),tag].filter(Boolean).join('、')+' 不能混装')
+    messages.push(scope+'须统一换装，'+[labels(kit,r.take||[]),tag].filter(Boolean).join('、')+' 不能混装')
    }
   }
   let n=0;
@@ -147,8 +190,8 @@ function explain(kit,counts,stock,m,choices,problem){
    if(!unique.length)continue;
    const used=Math.max(...unique.map(k=>(total[k]||0)/items.filter(v=>v===k).length));
    n+=used;
-   if(used>0&&r.who!=null)for(const [j,personal]of stock.personal.entries()){
-    if(!choices[j].includes(r.who)&&unique.some(k=>personal[k]))messages.push(m.models[j].name+' 不能携带'+labels(kit,items)+'，仅限'+roleLabel(kit,r.who))
+   if(used>0&&!r.unit&&eligible.length<kit.roles.length)for(const [j,personal]of stock.personal.entries()){
+    if(!choices[j].some(t=>eligible.includes(t))&&unique.some(k=>personal[k]))messages.push(m.models[j].name+' 不能携带'+labels(kit,items)+'，仅限'+scope)
    }
   }
   if(n>quantityLimit(r,counts)||problem?.code==='cap'&&problem.i===i)messages.push(tag+' · '+allowance(kit,r,counts)+(n?'，已选 '+n:''));
@@ -166,8 +209,59 @@ function explain(kit,counts,stock,m,choices,problem){
    for(const k in own)if(!actors.some(s=>variantsFor(kit,s).variants.some(v=>v.owned[k])))messages.push(m.models[j].name+' 不能携带'+labels(kit,[k]))
   }
  }
+ if(!messages.length&&kit.sizes.filter(size=>sum(size)===sum(counts)).length===1){
+  const ceilings=bag([]);
+  for(const slot of slotsOf(kit,counts)){
+   const local=bag([]);
+   for(const v of variantsFor(kit,slot).variants)for(const k in v.owned)local[k]=Math.max(local[k]||0,v.owned[k]);
+   for(const k in local)ceilings[k]=(ceilings[k]||0)+local[k]
+  }
+  for(const k in total)if(total[k]>(ceilings[k]||0))messages.push(labels(kit,[k])+' · 全队最多 '+(ceilings[k]||0)+' 件，现有 '+total[k]+' 件')
+ }
+ if(!messages.length)messages.push(...missingWeapons(kit,counts,stock,m,choices));
  if(!messages.length)messages.push('当前数量或携带者无法组成合法配装。请检查同一模型的互斥武器、随附装备和换装条件。');
  return [...new Set(messages)].slice(0,6)
+}
+// The validator has no write access to the roster. If only equipment counts
+// fail, retain a second, explicitly unvalidated inventory from the real rows.
+// The roster, PK and transport picker share its model and item identities.
+function looseInventory(kit,m,counts,bins,keys){
+ const slots=slotsOf(kit,counts),owners=[];
+ for(let role=0;role<counts.length;role++)for(const [i,r]of bins.entries())if(role===r)owners.push(...Array(m.models[i].count).fill(i));
+ while(owners.length<slots.length)owners.push(-1);
+ const vs=slots.map(()=>({items:[],owned:bag([])}));
+ const available=slots.map(s=>new Set(variantsFor(kit,s).variants.flatMap(v=>v.items)));
+ const team=new Set(kit.rules.filter(r=>r.unit).flatMap(r=>r.give.flat()));
+ const rows=m.gear.map((g,i)=>({k:keys[i],n:profileCopies(kit.c,g),bin:g.carrier&&g.carrier!=='*'?(g.bin??m.models.findIndex(p=>p.name===g.carrier)):-1}));
+ if(!m.directGear&&supportTurret(kit.c)&&!keys.includes('supportturret'))rows.push({k:'supportturret',n:1,bin:-1});
+ // Named gear takes priority over pooled imports. Spread repeat items over
+ // their respective bearers before assigning a second copy to any model.
+ for(const {k,n,bin} of rows.sort((a,b)=>(b.bin>=0)-(a.bin>=0))){
+  let pool=owners.flatMap((j,i)=>(team.has(k)?j<0:j>=0&&(bin<0||bin===j))?[i]:[]);
+  const valid=pool.filter(i=>available[i].has(k));
+  if(valid.length)pool=valid;
+  if(!pool.length)pool=[0];
+  for(let left=n;left>0;left--){
+   const score=i=>(vs[i].owned[k]||0)*1000+vs[i].items.length+(slots[i].base.includes(k)?0:1);
+   const target=vs[pool.reduce((a,b)=>score(b)<score(a)?b:a)];
+   target.items.push(k);target.owned[k]=(target.owned[k]||0)+1
+  }
+ }
+ return {kit,counts,slots,owners,vs,bins,loose:true}
+}
+// Link individual physical copies to their source rows, including pooled
+// imports, mixed groups of the same role, and alternate profiles of one gun.
+export function gearOwners(db,m,p){
+ const keys=gearKeys(db,m,p.kit),remaining=p.vs.map(v=>({...v.owned})),result=m.gear.map(()=>[]);
+ const rows=m.gear.map((g,i)=>({g,i,bin:g.carrier&&g.carrier!=='*'?(g.bin??m.models.findIndex(t=>t.name===g.carrier)):-1}));
+ for(const {g,i,bin} of rows.sort((a,b)=>(b.bin>=0)-(a.bin>=0))){
+  const k=keys[i];let n=profileCopies(p.kit.c,g);
+  for(let j=0;j<p.slots.length&&n>0;j++){
+   if(bin>=0&&p.owners[j]>=0&&p.owners[j]!==bin)continue;
+   while(n>0&&remaining[j][k]>0){result[i].push(j);remaining[j][k]--;n--}
+  }
+ }
+ return result
 }
 function evaluate(db,m,kit){
  const bad=(...errors)=>({kit,ok:false,errors:[...new Set(errors)]});
@@ -180,13 +274,13 @@ function evaluate(db,m,kit){
  const n=sum(models.map(p=>p.count)),sizes=kit.sizes.filter(s=>sum(s)===n);
  if(!sizes.length)return bad('人数不合法 · 当前 '+n+' 人，可选 '+[...new Set(kit.sizes.map(sum))].join('、')+' 人');
  const choices=models.map(p=>possibleRoles(kit,p)),indices=models.map((_,i)=>i).sort((a,b)=>choices[a].length-choices[b].length);
- const budget={steps:90000,models},bins=[];let matched;
+ const budget={steps:90000,models},bins=[];let matched,mapping;
  for(const counts of sizes){
   const remain=counts.slice();
   function visit(i){
    if(--budget.steps<0)return;
    if(i===indices.length){
-    matched??=counts;
+    if(!matched){matched=counts;mapping=bins.slice()}
     return solve(kit,counts,bins,stock,budget)
    }
    const j=indices[i],p=models[j];
@@ -200,13 +294,13 @@ function evaluate(db,m,kit){
   const plan=visit(0);
   if(plan)return {ok:true,kit,errors:[],plan}
  }
- if(budget.steps<0)return bad('配装组合过多，未能确认。请按携带者分组或在编辑器中选择配装。');
  if(!matched)return bad('模型组成不符 · 请核对士官、队员及特殊模型的分别数量');
- return bad(...explain(kit,matched,stock,m,choices,budget.violation))
+ const errors=budget.steps<0?['配装组合过多，未能确认配装合规。']:explain(kit,matched,stock,m,choices,budget.violation);
+ return {...bad(...errors),loose:looseInventory(kit,m,matched,mapping,keys)}
 }
 export function fitMember(db,m){
  const kit=getKit(db,m),cache=memo.get(m);
- const sig=JSON.stringify([m.models.map(p=>[p.name,p.count]),m.gear.map(g=>[g.name,g.count,g.carrier,g.bin,g.indices,g.unknown,g.pick])]);
+ const sig=JSON.stringify([!!m.directGear,m.models.map(p=>[p.name,p.count]),m.gear.map(g=>[g.name,g.count,g.carrier,g.bin,g.indices,g.unknown,g.pick])]);
  if(cache&&cache.kit===kit&&cache.sig===sig)return cache.value;
  const value=evaluate(db,m,kit);memo.set(m,{kit,sig,value});return value
 }

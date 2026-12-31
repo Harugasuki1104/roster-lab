@@ -6,11 +6,13 @@ import {h,btn,sel,badge,warnings} from './html.mjs';
 import {profileRows,profileText,profileChoice} from './profile-view.mjs';
 import {labels,sum,bag,quantityLimit} from './kit-rules.mjs';
 import {fitMember,roleLabel,gearKeys} from './kit-fit.mjs';
-import {cohorts,editsFor,repairOptions} from './kit-edit.mjs';
+import {compactKit} from './kit-compact.mjs';
+import {repairOptions} from './kit-edit.mjs';
 function weapon(kit,k,n,raw,pickable=true){
  const w=kit.index.get(k),c=kit.c,idx=w?.indices||[],first=raw?.g;
  if(!w)return '';
- const arr=idx.filter(i=>idx.some(j=>j!==i&&(c.weapons[i].range==='Melee')===(c.weapons[j].range==='Melee')));
+ const main=idx.filter(i=>!c.weapons[i].traits?.includes('EXTRA ATTACKS'));
+ const arr=main.filter(i=>main.some(j=>j!==i&&(c.weapons[i].range==='Melee')===(c.weapons[j].range==='Melee')));
  const toggle=pickable&&raw&&arr.length?sel('pick:'+raw.i,[[-1,'自动选档'],...arr.map(i=>[i,dual(profileTitle(c.weapons[i].name,c),c.weapons[i].name)+'　'+profileText(c.weapons[i])])],first.pick??-1,'class="mode-choice" aria-label="'+h(w.name)+'的攻击档位"'):'';
  const pair=pickable&&n===1&&krakstormGroup(c,idx);
  const grant=grantProfile(c,k),note=equipmentNote(c,k);
@@ -59,32 +61,19 @@ function broken(db,m,fit){
  </div><div class="cohort"><div class="cohort-head">当前记录　·　${h(m.models.map(p=>p.count+' × '+modelTitle(p.name)).join('、'))}</div>${raw}</div>`
 }
 export function kitPanel(db,m){
- const fit=fitMember(db,m),{kit,plan:p}=fit,c=kit?.c;
+ const fit=fitMember(db,m),{kit}=fit,p=fit.plan||fit.loose,c=kit?.c;
  let inside='';
- if(fit.ok){
-  const counts=kit.sizes.map((s,i)=>[i,sizeName(kit,s)]),keys=gearKeys(db,m,kit);
-  inside=`<div class="kit-size"><b>模型组成</b>${counts.length>1?sel('kitsize',counts,kit.sizes.findIndex(s=>s.join()===p.counts.join()),'aria-label="选择合法人数和模型组成"'):'<span>'+h(counts[0][1])+'</span>'}</div>${quota(p)}`;
-  const groups=cohorts(p),hasPick=new Set();
-  inside+=groups.map(group=>{
-   const {idx,role,targets,v}=group,edits=editsFor(p,group),n=targets.length;
-   const displayed=new Map();
-   for(const k of v.items){
-    const matches=m.gear.map((g,i)=>({g,i})).filter(x=>keys[x.i]===k);
-    const item=matches.find(x=>targets.some(j=>p.owners[j]===(x.g.bin??m.models.findIndex(t=>t.name===x.g.carrier))))||matches[0];
-    if(item&&!hasPick.has(item.i))displayed.set(k,item)
-   }
-   for(const {i}of displayed.values())hasPick.add(i);
-   const name=roleLabel(kit,role);
-   return `<section class="cohort" data-cohort="${idx}"><div class="cohort-head flex"><strong title="${h(kit.roles[role]?.name)}">${h(name)}${role>=0?' × '+n:''}</strong>
-   ${edits.length?btn('kitswap','换装　'+edits.length+' ›',idx,'push change-kit'):'<small class="push">'+(kit.rules.length?'当前无可换项':'固定配装')+'</small>'}</div>
-   ${v.items.length?combatRows(kit,targets.flatMap(j=>p.vs[j].items),displayed):'<p class="kit-empty">未选择额外装备</p>'}</section>`
-  }).join('')
+ if(p){
+  const counts=kit.sizes.map((s,i)=>[i,sizeName(kit,s)]);
+  inside=`<div class="kit-size"><b>模型组成</b>${counts.length>1?sel('kitsize',counts,kit.sizes.findIndex(s=>s.join()===p.counts.join()),'aria-label="选择合法人数和模型组成"'):'<span>'+h(counts[0][1])+'</span>'}</div>${p.loose?`<div class="step-alert" role="status">${h(fit.errors[0])}<br>仍按当前数量计算。${counts.length>1?'人数变更时保留这些数量。':''}</div>`:quota(p)}`;
+  inside+=compactKit(db,m,p)
  }else inside=broken(db,m,fit);
- return `<div class="kit"><div class="flex kit-caption"><h3>武器与装备</h3><small>A 按单件或标注的整组计算</small>${kit&&!kit.stale?btn('resetgear','恢复默认配装','','link push'):''}</div>
+ return `<div class="kit"><div class="flex kit-caption"><h3>武器与装备</h3>${kit&&!kit.stale?btn('resetgear','恢复默认配装','','link push'):''}</div>
  ${kit?.pending.length?warnings(['原卡中有 '+kit.pending.length+' 条换装说明与基础装备或武器档冲突，相关选项未开放。']):''}
+  ${p?'<div class="step-tip">点装备名看属性。＋ / − 只改这一项，换装时请自行减去原装备。</div>':''}
  ${inside}
  ${c?.options.length?'<details><summary>换装选项 · 原卡</summary>'+c.options.map((x,i)=>'<p>'+(kit.pending.includes(i)?'【部分待核对】':'')+h(x)+'</p>').join('')+'</details>':''}
- ${fit.ok&&(m.notes.length||m.checkGear)?btn('resolve','确认已校对其他提示'):''}</div>`
+ ${p&&(m.notes.length||m.checkGear)?btn('resolve','确认已校对其他提示'):''}</div>`
 }
 export function swapPanel(p,group,actions){
  const {kit}=p;

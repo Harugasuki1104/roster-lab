@@ -1173,6 +1173,7 @@ export const otherUnitNames = {
  "bladechampion": "利刃勇士",
  "boyz": "蛮人小子",
  "breacherteam": "攻坚小队",
+ "chaplaingrimaldus": "格里马杜斯教士|格里马度斯教士|格里玛杜斯教士|格里马杜斯牧师|格里马杜斯",
  "broadsidebattlesuits": "舷炮战斗服",
  "brutalisdreadnought": "残暴型无畏机甲",
  "cadrefireblade": "火刃首领",

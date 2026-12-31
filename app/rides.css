@@ -1,0 +1,71 @@
+.step-alert{background:#fff4e8;border-radius:8px;color:#8b451f;padding:9px 12px;font-size:13px;line-height:1.6;margin:8px 0}
+.ride-link{display:flex;align-items:center;text-align:left;gap:8px;width:100%;min-height:48px;margin:12px 0;padding:10px 13px;border:1px solid #cee4df;border-radius:10px;background:#eff8f5;color:var(--teal)}
+.ride-link svg{width:22px;height:22px;flex:none}
+.ride-link span{font-weight:690;font-size:14px;white-space:nowrap}
+.ride-link small{margin-left:auto;line-height:1.4;color:#3e6863;text-align:right;font-size:12px;white-space:normal}
+.ride-link b{font-size:19px;line-height:1;font-weight:500}
+.picker .ride-tag{display:block;color:var(--teal);font-weight:550;white-space:normal;padding-top:3px}
+.ride-panel{font-size:14px;font-weight:400;color:var(--ink);line-height:1.55}
+.ride-vehicle{display:block}
+.ride-vehicle span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+.ride-vehicle select{display:block;width:100%;font-weight:650;text-overflow:ellipsis;min-height:46px}
+.ride-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ride-meter{padding:10px 13px;background:#eef6f5;color:var(--teal);border-radius:9px;font-weight:580}
+.ride-meter.over{background:#fff2e6;color:#9c410d}
+.ride-meter div,.ride-title,.ride-fire,.ride-gun,.ride-gun>div,.ride-guns summary,.ride-unit{display:flex;align-items:center;gap:8px;min-width:0}
+.ride-meter div,.ride-title,.ride-gun{justify-content:space-between}
+.ride-meter strong{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ride-meter i{display:block;height:5px;border-radius:5px;background:#d7e7e4;margin-top:7px;overflow:hidden}
+.ride-meter i b{height:100%;display:block;background:currentColor;border-radius:5px}
+.ride-description,.ride-about,.ride-panel details p{margin:0 0 9px;font-size:13px;color:#4f686d;line-height:1.65}
+.ride-title{margin:16px 1px 9px;font-size:16px}
+.ride-title span{font-size:13px;color:#527073}
+.ride-option{background:#fff;border:1px solid #d6e3e2;border-radius:11px;margin:8px 0;overflow:hidden}
+.ride-option.onboard{border-color:#328c80;background:#fbfefd}
+.ride-unit,.ride-fire{cursor:pointer;min-height:46px;padding:11px 13px;gap:10px;overflow-wrap:anywhere}
+.ride-unit b{line-height:1.45;font-size:15px}
+.ride-option small,.ride-meter small{display:block;font-size:12px;color:#557176;font-weight:450;line-height:1.5}
+.ride-unit small{margin-top:3px}
+.ride-panel input[type=checkbox]{margin:0;flex:0 0 20px;width:20px;height:20px;accent-color:var(--teal)}
+.ride-fire{border-top:1px solid #dbebe7;background:#eff8f6;color:var(--teal);font-weight:600}
+.ride-fire small{margin-left:auto;color:inherit;white-space:nowrap}
+.ride-guns{padding:0 13px;margin:0}
+.ride-guns summary{min-height:46px;font-weight:530;color:#264743;cursor:pointer;padding:7px 0}
+.ride-guns summary::-webkit-details-marker{display:none}
+.ride-guns summary strong{font-size:12px;padding:1px 5px;background:#e7f2ef;color:#106756;border-radius:5px;white-space:nowrap}
+.ride-guns summary b{margin-left:auto;color:var(--teal);white-space:nowrap}
+.ride-guns summary b:after{content:'⌄';margin-left:5px}
+.ride-guns[open] summary b:after{content:'⌃'}
+.ride-gun{border-top:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
+.ride-gun>span{flex:1 1 130px;overflow-wrap:anywhere;font-weight:650}
+.ride-gun>div{gap:3px;margin-left:auto}
+.ride-gun button{width:40px;height:40px;min-height:40px;padding:0;font-size:20px;color:#fff;background:var(--teal);border:0;border-radius:10px}
+.ride-gun button:disabled{background:#e9efee;color:#8c9e9d;opacity:1}
+.ride-gun output{min-width:25px;text-align:center;font-weight:650;font-size:16px}
+.ride-more{margin:7px 0}
+.ride-more summary{display:list-item;min-height:42px;line-height:1.6;color:var(--teal);cursor:pointer;font-weight:540;padding:10px 1px}
+.ride-panel p.ride-caution,.ride-caution{background:#fff4e7;color:#91441e;margin:0;font-size:13px;padding:9px 12px;overflow-wrap:anywhere}
+.ride-about,.ride-empty{margin:13px 0 0;line-height:1.65}
+@media(max-width:420px){
+ .ride-link{padding:10px;gap:6px}
+ .ride-link span{font-size:14px}
+ .ride-meters{gap:8px}
+ .ride-meter{padding:10px;font-size:13px}
+ .ride-meter strong{font-size:15px}
+ .ride-guns{padding:0 10px}
+ .ride-option{margin:9px 0}
+}
+@media(max-width:352px){
+ .ride-link svg{display:none}
+ .ride-meter{padding:9px}
+ .ride-meter div{gap:4px}
+ .ride-meter strong{font-size:14px}
+ .ride-unit,.ride-fire{padding:10px}
+ .ride-gun>span{flex-basis:110px}
+}
+/* Keep the checkboxes under the same fingertip while options expand. */
+dialog[data-panel=rides][open]{display:flex;flex-direction:column;overflow:hidden;height:min(760px,86vh)}
+dialog[data-panel=rides] .body{flex:1;min-height:0;max-height:none;overflow-anchor:none}
+@media screen and (max-width:900px),screen and (pointer:coarse) and (max-width:1200px){
+ dialog[data-panel=rides][open]{height:min(100dvh,var(--sheet-h,100dvh))}
+}

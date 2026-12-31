@@ -50,7 +50,7 @@ export function dual(cn,en){
 const targets={character:'人物',chaos:'混沌',daemon:'恶魔',epichero:'史诗英雄',fly:'飞行',
  infantry:'步兵',monster:'巨兽',psyker:'灵能者',titanic:'泰坦',vehicle:'载具',walker:'步行机甲',
  nonmonstervehicle:'非巨兽且非载具',monstervehicle:'巨兽或载具'};
-const traits={
+const traits={blindinglight:'致盲之光',
  assault:'突击',blast:'爆炸',cleave:'劈砍',closequarters:'近距离',conversion:'转换',
  devastatingwounds:'毁灭伤害',extraattacks:'额外攻击',harpooned:'鱼叉贯穿',hazardous:'危险',
  heavy:'重型',hunter:'猎手',ignorescover:'无视掩体',indirectfire:'间接射击',lance:'骑枪',

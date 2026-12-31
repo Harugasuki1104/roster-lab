@@ -1,0 +1,61 @@
+/* Shared by the roster editor and the PK loadout sheet. */
+.enh-section,.enh-guide{min-width:0;overflow-wrap:anywhere}
+.enh-section{margin:10px 0 14px}
+.enh-section .enhrow{gap:8px 14px;justify-content:flex-start}
+.enhrow .enh-pick{font-weight:650;background:#eff9f6;color:var(--teal);border:1px solid #96c9bf;min-height:44px}
+.enh-guide .enh-limit,.enh-actions,.melee-caption,.primary-individual{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.enh-guide .enh-limit{font-size:14px;color:#275351}
+.enh-guide .enh-hint{font-size:13px;margin:8px 0 16px;line-height:1.65}
+.enh-card,.enh-held,.melee-panel{border:1px solid #c8dcd9;border-radius:13px;margin:12px 0;background:#fff;padding:15px}
+.enh-held,.melee-panel{margin:9px 0;padding:13px;background:#f4f9f8}
+.enh-head{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;min-width:0}
+.enh-head>strong{font-size:17px;color:#112e39;line-height:1.3}
+.enh-head>b{margin-left:auto;white-space:nowrap;color:#075f54;font-size:16px}
+.enh-head .link{font-size:14px;color:#8b4027;padding:6px 8px;min-height:40px}
+.enh-head .badge{font-size:12px;line-height:1.4;padding:3px 7px;border-radius:6px}
+.enh-held>small,.enh-card>.enh-en,.melee-caption small{color:#517079;display:block;line-height:1.5;font-size:13px;margin-top:3px}
+.enh-meta{color:#4c686f;font-size:13px;line-height:1.6;margin-top:5px}
+.enh-guide .enh-text,.enh-section .enh-text{font-size:15px;line-height:1.65;color:#162f36;margin:10px 0 0}
+.enh-section .enh-held .enh-text{margin-top:4px}
+.enh-grant{margin-top:8px}
+.enh-grant .weapon-stat{margin:0;padding:6px 0;border:none}
+.enh-grant .traits{line-height:1.55;overflow-wrap:anywhere}
+.enh-actions{margin-top:11px;flex-wrap:nowrap;border-top:1px solid #dfebea;padding-top:11px}
+.enh-actions>span,.primary-caption{font-size:13px;font-weight:600;color:#19655e}
+.enh-actions button.primary{min-height:44px;min-width:88px;flex-shrink:0}
+.enh-rest>summary,.melee-panel summary{font-size:14px;line-height:1.6;cursor:pointer;color:var(--teal);padding:10px 0;font-weight:650}
+.enh-off{background:#f8fafb;border-color:#dae2e3}
+.enh-off .enh-actions>span{color:#8d431f}
+.enh-owned{border-color:#77b8aa;background:#f0faf6}
+.primary-list{margin-top:9px;min-width:0}
+.primary-caption{margin-bottom:4px}
+.melee-panel .primary-option{display:flex;justify-content:flex-start;align-items:center;text-align:left;white-space:normal;gap:10px;width:100%;min-width:0;min-height:52px;background:white;color:#1b3440;padding:10px 12px;margin:6px 0;border:1px solid #cedcda;border-radius:10px;line-height:1.5;font-size:15px}
+.primary-option .primary-marker{box-sizing:border-box;display:block;flex:0 0 18px;height:18px;border-radius:50%;border:1.5px solid #819697}
+.melee-panel .primary-option[aria-pressed=true]{border-color:var(--teal);background:#e4f5ee;color:#005d54;box-shadow:0 0 0 1px var(--teal) inset}
+.primary-option[aria-pressed=true] .primary-marker{background:var(--teal);border:2px solid var(--teal);box-shadow:inset 0 0 0 3px white}
+.melee-panel .primary-option small,.extra-on small{display:block;font-variant-numeric:tabular-nums;color:#39555d;font-size:13px;font-weight:500;margin-top:2px;line-height:1.55}
+.melee-panel .primary-option .primary-traits,.extra-on .primary-traits{color:#156259;font-size:12px;font-weight:600}
+.extra-on{font-size:14px;color:#12645d;line-height:1.5}
+.extra-on span{display:block;color:#17343d;margin-top:5px}
+.primary-list+.extra-on{margin-top:12px}
+.primary-individual{font-size:14px;margin:8px 0}
+.primary-individual select{flex:1;min-width:10em;max-width:100%}
+@media(max-width:720px){
+ .enh-card,.enh-held,.melee-panel{padding:12px}
+ .enh-head>strong{font-size:16px}
+ .enh-head>b{font-size:15px}
+ .enhrow .enh-pick{width:100%;text-align:center}
+ .enh-guide .enh-grant .weapon-stat,.enh-section .enh-grant .weapon-stat{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .enh-grant .weapon-stat .stat-pack,.enh-grant .weapon-stat .reach,.enh-grant .weapon-stat .traits{grid-column:1}
+ .enh-grant .weapon-stat .stat-pack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;margin:0}
+ .enh-grant .stat-pack span{padding:4px 1px}
+ .enh-grant .stat-pack b{font-size:14px}
+ .enh-grant .weapon-stat .reach{width:fit-content}
+ .melee-panel .primary-option{padding:9px;gap:8px}
+ .melee-panel .primary-option small{font-size:12px}
+ .enh-section .enh-text,.enh-guide .enh-text{font-size:14px}
+}
+
+.pk-gun .pk-hand{display:block;max-width:100%;margin-bottom:6px;font-size:13px;font-weight:600;color:#12645d;overflow-wrap:anywhere}
+.pk-gun .pk-hand select{display:block;max-width:100%;width:100%;margin-top:4px;font-size:14px;min-height:42px;padding:5px 8px;border-color:#83b8ad}
+@media(max-width:620px){.pk-gun:has(.pk-hand){grid-template-columns:minmax(0,1fr);flex-wrap:wrap}.pk-gun:has(.pk-hand)>div:first-child{flex-basis:100%;width:100%}}

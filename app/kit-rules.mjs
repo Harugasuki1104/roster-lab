@@ -4,6 +4,7 @@ import {gearTitle} from './labels-zh.mjs';
 import {norm,profiles,simple} from './catalog.mjs';
 import {supportTurret} from './equipment-effects.mjs';
 import {kitIndex} from './registry.mjs';
+import {reviewedKit,inBudget,allowance} from './kit-review.mjs';
 const compiled=new WeakMap();
 export function sum(xs){return xs.reduce((a,b)=>a+b,0)}
 export function bag(entries){
@@ -64,7 +65,7 @@ export function getKit(db,m){
  const entry=db.byId.get(m.pid),c=db.card.get(m.cardId);
  if(!entry||!c||c.id!==entry.cardId)return null;
  if(compiled.get(entry)?.c===c)return compiled.get(entry);
- const source=kitIndex[c.id]||{},stale=!!(source.digest&&source.digest!==c.ruleDigest);
+ const raw=kitIndex[c.id]||{},source=db.localize?reviewedKit(c,raw):raw,stale=!!(source.digest&&source.digest!==c.ruleDigest);
  const roles=c.composition.map((role,i)=>{
   const common=c.equipment.filter(e=>!e.fixed&&(e.carrier==='*'||e.carrier===role.name)).flatMap(e=>Array(e.n).fill(norm(e.name)));
   if(i===0&&supportTurret(c))common.push('supportturret');
@@ -195,12 +196,11 @@ export function substitutesUniform(kit,r,v){
 function checkSlots(kit,counts,slots,vs){
  const n=sum(counts);
  for(const b of kit.source.budgets||[]){
-  let cap=0,each=0;
-  for(const [lower,limit,per]of b.steps)if(n>=lower){cap=limit;each=per||0}
+  const {cap,each}=allowance(b,n);
   let used=0;const uses=new Map();
   for(let j=0;j<vs.length;j++){
    const v=vs[j];
-   if(!v||slots[j].role!==b.who)continue;
+   if(!v||!inBudget(b,slots[j].role))continue;
    for(const group of b.items){
     const count=group.length===1?v.owned[group[0]]||0:group.length&&draw(v.items,group)?1:0;
     used+=count;

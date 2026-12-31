@@ -126,7 +126,10 @@ export function moveMember(db,r,i,j,to){
  for(const [k,x]of source.members.entries())x.role=choice.old[k];
  for(const [k,x]of dest.members.entries())x.role=choice.roles[k];
  if(to<0)r.units.splice(i+1,0,dest);
- if(!source.members.length)r.units.splice(i,1);
+ if(!source.members.length){
+  if(source.ride&&!dest.ride&&!dest.vehicleKey)dest.ride={vehicle:source.ride.vehicle,fire:source.ride.fire};
+  r.units.splice(i,1)
+ }
  return r.units.indexOf(dest)
 }
 export function fixRoles(db,r,i){

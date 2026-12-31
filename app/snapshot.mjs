@@ -1,3 +1,4 @@
+import {sameEnhancement} from './enhancement-info.mjs';
 import {restoreKrakstormExample,restoreHypermorph} from './weapon-count.mjs';
 import {syncMandatory,availableUpgrades} from './upgrades.mjs';
 import {reconcileKit} from './kit-fit.mjs';
@@ -85,7 +86,8 @@ export function refreshCosts(db,r){
  for(const m of r.units.flatMap(u=>u.members)){
   const c=db.card.get(m.cardId),entry=db.byId.get(m.pid);
   for(const e of m.upgrades){
-   const matches=ups.filter(a=>simple(a.name)===simple(e.name)&&(!e.detId||a.detId===e.detId));
+   const matches=ups.filter(a=>sameEnhancement(a,e));
+   if(matches.length===1)e.name=matches[0].name;
    if(matches.length===1&&matches[0].points!==e.points){e.original??=e.points;e.points=matches[0].points}
   }
   if(!entry||!c)continue;

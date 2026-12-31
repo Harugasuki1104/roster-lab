@@ -71,7 +71,7 @@ function openRank(side,index){
   b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',chosen)
  }
  const select=$('rankUnit');
- select.replaceChildren(...vs.map((u,i)=>new Option((i+1)+' · '+u.short+'　'+u.points+' 分',i)));
+ select.replaceChildren(...vs.map((u,i)=>new Option((u.axisTitle?'':(i+1)+' · ')+u.short+'　'+u.points+' 分',i)));
  select.value=String(fixedRank);
  showRank();
  if(!dlg.open)dlg.showModal()

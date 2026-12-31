@@ -24,7 +24,7 @@ export function editNav(st,u){
  if(!u)return '';
  const {r,i,j,summary:a}=st,n=r.units.length;
  return `<div class="phone localhead">
- ${phoneButton('outline','编组','back')}
+ ${phoneButton('outline','单位列表','back')}
  <div><strong>${h(r.name)}</strong><small>${a.total} / ${r.limit} 分</small></div>
  ${phoneButton('unittools','单位操作','more','','symbol')}
  </div>

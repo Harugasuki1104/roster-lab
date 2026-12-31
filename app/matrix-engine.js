@@ -257,7 +257,7 @@ function multiple(enter,D,w){
 const defaults={dir:'A',metric:'avg',phase:'fight',dist:9,charge:true,plasma:true,atkCP:false,defCP:false,cpChoice:'wound',...army.defaults};
 function availableFire(a,t,w,o,phase){
  const melee=phase==='fight';
- return w.n>0&&(w.r===0)===melee&&(melee||(w.mapShot||w.r>=o.dist)&&(phase!=='snap'||o.dist<=24))&&
+ return w.n>0&&(!w.deck||phase==='shoot')&&(w.r===0)===melee&&(melee||(w.mapShot||w.r>=o.dist)&&(phase!=='snap'||o.dist<=24))&&
   (!w.overcharge||o.plasma)&&(!w.alternate||!o.plasma)&&(!hooks.select||hooks.select(w,a,t,o,phase))
 }
 function calculate(a,t,o,detail=false){

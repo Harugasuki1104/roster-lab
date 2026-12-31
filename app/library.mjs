@@ -23,13 +23,24 @@ export function decode(s){
  for(const r of x.rosters){
   check(text(r.name)&&text(r.faction)&&text(r.id)&&!ids.has(r.id)&&n(r.limit,99999)&&list(r.det)&&r.det.every(text)&&list(r.units)&&text(r.mission)&&text(r.code)&&typeof r.source==='string');
   ids.add(r.id);
+  const vehicles=new Set();
   for(const u of r.units){
    check(list(u.members,50)&&u.members.length);
+   if(u.vehicleKey!=null){
+    check(text(u.vehicleKey)&&u.vehicleKey&&!vehicles.has(u.vehicleKey),'运输载具标识缺失或重复');
+    vehicles.add(u.vehicleKey)
+   }
+   if(u.ride!=null){
+    const x=u.ride;
+    check(text(x.vehicle)&&x.vehicle&&typeof x.fire==='boolean'&&!u.vehicleKey,'搭乘记录不完整');
+    if(x.selected!=null)check(list(x.selected)&&x.selected.every(v=>list(v,2)&&v.length===2&&text(v[0])&&n(v[1],100)),'射击孔武器记录不完整')
+   }
    for(const m of u.members){
     check(text(m.name)&&text(m.role)&&text(m.cardId)&&list(m.gear)&&list(m.models)&&list(m.upgrades)&&list(m.notes)&&m.notes.every(text)&&(m.override==null||n(m.override)));
     for(const g of m.gear)check(text(g.name)&&n(g.count,100)&&text(g.carrier)&&list(g.indices,100)&&g.indices.every(i=>n(i,200))&&n(g.charge));
     for(const p of m.models)check(text(p.name)&&n(p.count,100)&&n(p.profile,100));
     for(const e of m.upgrades)check(text(e.name)&&n(e.points));
+    if(m.meleeChoices!=null)check(list(m.meleeChoices,200)&&m.meleeChoices.every(v=>text(v?.key)&&text(v.value)),'近战武器选择记录不完整');
    }
   }
  }

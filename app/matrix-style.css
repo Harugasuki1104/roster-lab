@@ -28,3 +28,13 @@ dialog{width:min(720px,94vw);padding:0;border-radius:12px;border:1px solid #b4c5
 
 .cpLine,.cpReport>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cpLine{border-top:1px solid #e4ebed;margin-top:10px;padding-top:10px;font-size:13px}.cpLine .label{margin-right:4px}.cpLine select{border:1px solid #bacdd0;padding:5px 6px;border-radius:6px;background:white;height:32px}.cpLine small{margin-left:auto;color:var(--mute);font-size:12px}.cpLine span:not(.check){color:#425a67}.cpReport{border-left:3px solid var(--accent);background:var(--tint);margin:12px 0;padding:9px 14px;line-height:1.9}.cpReport strong{font-size:13px}.cpReport span{font-size:13px;margin-left:13px}.cpReport b{color:var(--accent)}.cpReport em{font-style:normal;color:#8b3d0d}.audit{border-top:1px solid var(--edge);margin-top:16px;padding-top:14px;font-size:13px}.audit summary{cursor:pointer;color:var(--accent);font-weight:600}.audit p{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;margin:13px 0 5px;line-height:1.8}.audit a{display:inline-block;margin-right:14px;overflow-wrap:anywhere;word-break:break-all;max-width:100%}.viewport th{overflow:hidden;text-overflow:ellipsis}.viewport th small{overflow:hidden}.cpLine small:empty{display:none}
 @media(max-width:760px){.cpLine{font-size:12px;gap:6px}.cpLine small{width:100%;font-size:11px}.cpLine .label{font-size:12px}.cpLine select{height:28px;padding:3px;max-width:120px}.cpReport>div{display:grid;gap:0}.cpReport span{margin:0}.cpLine>span:not(.label){display:none}.cpLine:after{content:'防守重掷首个可救的失败豁免';font-size:11px;color:var(--mute)}}
+
+#inspector .primary-controls{margin:14px 0;border:1px solid #bcd8d2;border-radius:12px;background:#f3f9f7;color:#13303b;padding:14px;min-width:0}
+.primary-controls>summary{cursor:pointer;font-weight:700}
+#inspector .primary-controls p{margin:4px 0 10px;font-size:13px;line-height:1.55}
+.primary-controls label{display:grid;grid-template-columns:minmax(85px,1fr) minmax(0,2fr);gap:4px 10px;align-items:center;padding:8px 0;font-size:14px}
+.primary-controls label+label{border-top:1px solid #d1e2de}
+.primary-controls label span{overflow-wrap:anywhere;font-weight:600}
+#inspector .primary-controls select{background:#fff;color:#075f56;border:1px solid #9fbeb9;border-radius:8px;font:inherit;width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px}
+.primary-controls label small{grid-column:2;color:#345c61;font-size:13px}
+@media(max-width:620px){.primary-controls label{grid-template-columns:minmax(0,1fr)}.primary-controls label small{grid-column:1}}

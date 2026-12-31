@@ -1,3 +1,5 @@
+import {inspect} from './roster.mjs';
+import {chooseMelee} from './armament.mjs';
 import {duelPicker} from './duel-picker.mjs';
 import {duelKit} from './duel-kit.mjs';
 import {duelSide,withoutMember,planDuel} from './duel-side.mjs';
@@ -40,6 +42,16 @@ export function duelPage(context){
  function setField(el){
   const [group,key]=el.dataset.pkField.split(':');
   let v=el.type==='checkbox'?el.checked:el.dataset.word!==undefined||/^D[36]$/.test(el.value)?el.value:Number(el.value);
+  if(group==='mainhand'){
+   const side=vm.sides[0],r=side.r,row=vm.plan.engine?.a.primary?.[+key];
+   if(!row||!row.choices[v])throw Error('请重新打开武器列表');
+   const member=r.units[0].members[row.member];
+   chooseMelee(db,inspect(db,r),member,row.slot,v);
+   if(row.choices[v].length!==row.choices[row.index].length){
+    side.order=[];side.counts={}
+   }
+   remember();refresh();draw();return
+  }
   if(key==='dist'&&(!Number.isFinite(v)||!el.value||v<0||v>999)){
    el.value=vm.state.dist;throw Error('请输入 0 到 999 英寸的射距')
   }

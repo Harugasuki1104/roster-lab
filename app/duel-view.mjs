@@ -13,7 +13,7 @@ function team(side,u,i){
  <div class="pk-team-title"><b><span>${tag}</span>${name}</b>${r?btn('pick','更换',i,'link','aria-label="更换'+name+'"'):'<small>待选择</small>'}</div>
  ${!r?`<button class="pk-pick" data-pk="pick" data-v="${i}" aria-label="选择${name}单位"><span>＋</span>选择单位</button>`:
  `<div class="pk-members">${ms.map((m,j)=>`<div>
- <button data-pk="kit" data-v="${i}:${j}" title="修改${h(memberTitle(m))}人数与配装"><b>${h(memberTitle(m))} × ${count(m.models)}</b><small>${h([m.role,...m.upgrades.map(x=>x.name)].filter(Boolean).join(' · '))}</small></button>
+ <button data-pk="kit" data-v="${i}:${j}" title="修改${h(memberTitle(m))}人数与配装"><b>${h(memberTitle(m))} × ${count(m.models)}</b><small>${h([m.role,...(u?.upgradeNames?.[j]||m.upgrades.map(x=>x.name))].filter(Boolean).join(' · '))}</small></button>
  ${btn('remove','×',i+':'+j,'pk-x','aria-label="移除'+h(memberTitle(m))+'"')}</div>`).join('')}</div>
  <small class="pk-origin">${h([r.faction,(u?.points??'—')+' 分',origin].filter(Boolean).join(' · '))}</small>
  <div class="pk-team-ops">${btn('kit','人数与配装',i)}${btn('dets','团策与强化',i)}</div>`}
@@ -75,10 +75,12 @@ function weapons(engine,open){
  <p class="pk-sub">调整本轮攻击件数和同阶段结算顺序。换装和档位请点上方「人数与配装」。</p>
  ${rows.map((w,i)=>{
   const idx=w.idx,p=w.hunter&&(engine.t.monster||engine.t.vehicle)?w.hunter:w;
+  const menu=a.primary?.[w.primarySlot];
   const cause=!w.n?'不参战':active(w)?'':w.r>0&&!w.mapShot&&w.r<o.dist?'超出射距':'条件未满足';
   const control=(op,name,aria,off)=>btn(op,name,idx,'',(off?'disabled ':'')+'aria-label="'+h(w.name+' '+aria)+'"');
   return `<div class="pk-gun${cause?' off':''}"><div>
-   <b>${h(w.name)} ${cause?'<small>'+cause+'</small>':''}</b>
+   ${menu?`<label class="pk-hand">${h(menu.model)} · 近战主武器<select data-pk-field="mainhand:${w.primarySlot}" aria-label="${h(menu.model)}的近战主武器">${options(menu.choices.map(([z],k)=>[k,z.name+(z.grantedBy?' · 强化':'')]),menu.index)}</select></label>`:''}
+   <b>${h(w.name)}${w.extraAttack?' · 额外攻击':''} ${cause?'<small>'+cause+'</small>':''}</b>
    ${w.en&&w.en!==w.name?'<small class="pk-weapon-en" lang="en">'+h(w.en)+'</small>':''}
    <small>${h(w.r?w.mapShot?'全场':w.r+'″':'近战')}　A ${h(p.a)}　${p.torrent?'自动':(w.r?'BS ':'WS ')+p.bs+'+'}　S ${p.s}　AP ${-p.ap}　D ${h(p.d)}</small></div>
    <div class="pk-counter">${control('up','↑','上移',!i||!rows[i-1].r!==!w.r)}${control('down','↓','下移',i===rows.length-1||!rows[i+1].r!==!w.r)}

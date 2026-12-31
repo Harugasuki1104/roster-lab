@@ -1,0 +1,108 @@
+/* Roster overview and multi-select sheet. Keep the selection summary and
+   action in reach even when the soft keyboard changes the viewport. */
+.roster-head h2{font-size:16px;line-height:1.35}
+.roster-head small{display:block;margin-top:1px;font-size:12px}
+.roster-head .link{margin-left:auto;font-size:12px;padding:4px 1px}
+.roster-head .primary{padding-inline:12px}
+.roster-head .link+.primary{margin-left:0}
+.start-list{text-align:center;padding:35px 8px 28px}
+.start-list p{font-size:13px;line-height:1.8;margin-bottom:0}
+.roster-notes{margin:0 0 10px;border-radius:10px;background:#fff;padding:0 12px;border:1px solid var(--line)}
+.roster-notes summary{font-size:13px;font-weight:600;line-height:22px;padding:11px 0}
+.roster-notes summary.warn,.roster-head button.warn{color:#995022}
+.unitlist .picker{scroll-margin-block:10px}
+.unitlist .picker.recent{animation:pick-flash 2.4s ease-out}
+@keyframes pick-flash{0%,45%{background-color:#d0efe5}}
+@media(prefers-reduced-motion:reduce){.unitlist .picker.recent{animation:none}}
+dialog[data-panel=pick][open]{display:flex;flex-direction:column;height:min(780px,88vh);overflow:hidden}
+[data-panel=pick] .body{min-height:0;max-height:none;padding-top:0;flex:1;scroll-padding-top:170px}
+[data-panel=pick] .modalhead,[data-panel=pick] .foot{flex:none}
+[data-panel=pick] .modalhead h2{font-size:18px}
+.pick-filterbar{position:sticky;top:0;background:white;z-index:2;padding:12px 0;border-bottom:1px solid var(--line)}
+.pick-filterbar[hidden]{display:none}
+.pick-search,.pick-by-role,.pick-result,.pick-total,.pick-amount>div{display:flex;align-items:center;gap:10px}
+.pick-search input{flex:1}
+.pick-search .link{padding:4px;min-width:44px}
+.pick-search .link:disabled,.pick-total .link:disabled{opacity:1;color:#708287;cursor:default}
+.pick-facets{display:grid;gap:9px;margin-top:9px}
+.pick-by-role label{white-space:nowrap;cursor:pointer}
+.pick-roles,.pick-types{display:grid;gap:6px}
+.pick-roles{grid-template-columns:repeat(3,minmax(0,1fr));flex:1;max-width:320px;margin-right:auto;padding:3px;background:#eff4f3;border-radius:10px;gap:0}
+.pick-types{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pick-facets button{padding:5px 1px;min-height:34px;font-weight:550;color:#42606a;font-size:14px}
+.pick-roles button{border:none;background:transparent;border-radius:7px}
+.pick-roles button[aria-pressed=true]{background:#fff;color:#066356;font-weight:700;box-shadow:0 1px 4px #0d444a27}
+.pick-types button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+.pick-result{justify-content:space-between;padding:9px 0 6px;color:var(--muted);font-size:12px}
+.pick-result [role=status]{font-weight:600;color:#375c61}
+.pick-result button.link{font-size:14px;padding-left:1px}
+#pick-content #picker{margin:0}
+.pick-row{display:flex;width:100%;align-items:center;gap:12px;min-height:80px;text-align:left;white-space:normal;line-height:1.45;border:none;border-radius:0;border-top:1px solid #e2ebe9;padding:11px 8px}
+.pick-row:focus-visible{outline-offset:-3px}
+.pick-row.picked{background:#edf8f4;box-shadow:inset 3px 0 #15816f}
+.pick-name{min-width:0;flex:1;overflow-wrap:anywhere}
+.pick-name strong{font-size:15px;display:block;font-weight:650}
+.pick-name small{display:block;color:#60747b;margin-top:2px}
+.pick-name .pick-meta{color:#397269;font-weight:500}
+.pick-name .pick-meta:empty{display:none}
+.pick-price{text-align:right;color:var(--teal);font-size:14px;flex-shrink:0}
+.pick-price small{color:#9b5127;display:block;max-width:100px;white-space:normal}
+.pick-plus{width:34px;height:34px;line-height:32px;text-align:center;background:#e5f3ee;border-radius:10px;color:var(--teal);font-size:20px;font-weight:500;flex:none}
+.pick-amount{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pick-amount>div{gap:2px}
+.pick-amount strong{min-width:24px;text-align:center}
+.pick-amount button{width:40px;height:40px;font-size:18px;padding:4px;color:var(--teal);border-color:#badad2}
+.pick-row:disabled,.pick-amount button:disabled{opacity:1;background:#f6f8f7;color:#65757c;cursor:not-allowed}
+.pick-row:disabled .pick-plus{background:#e9edef;color:#809396}
+.pick-total{flex:1;min-width:0;gap:18px}
+.pick-total .link{padding:2px 1px;white-space:nowrap;font-size:14px;flex:none}
+.pick-total b{font-size:17px}
+.pick-total small{display:block;color:var(--teal)}
+[data-panel=pick] .foot .primary{min-width:138px;min-height:46px}
+[data-panel=pick] .foot .primary:disabled{cursor:default;background:#e5ebea;color:#55716e;border-color:#e5ebea;opacity:1}
+@media screen and (max-width:900px),screen and (pointer:coarse) and (max-width:1200px){
+ .roster-head{gap:9px}
+ .roster-head .primary{min-width:104px}
+ .unitlist .picker{scroll-margin:65px 0 12px}
+ dialog[data-panel=pick][open]{height:min(100dvh,var(--sheet-h,100dvh))}
+ [data-panel=pick] .body{scroll-padding-top:180px}
+ [data-panel=pick] .modalhead h2{font-size:17px}
+ .pick-filterbar{padding:10px 0}
+ .pick-facets{gap:7px;margin-top:7px}
+ .pick-roles{padding:2px}
+ .pick-facets button{min-height:40px}
+ .pick-types button{min-height:42px}
+ .pick-by-role{gap:11px}
+ .pick-by-role label{font-size:13px;gap:5px}
+ .pick-result{padding:8px 0}
+ .pick-row{gap:9px;padding:10px 3px}
+ .pick-row.picked{padding-left:9px}
+ .pick-amount button{width:44px;height:44px}
+ .pick-amount .pick-price{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 6px;max-width:122px}
+ .pick-amount .pick-price small{font-size:11px}
+ .pick-total{gap:12px}
+ .pick-total .link{font-size:13px}
+ .pick-total>div{font-size:12px;line-height:1.5}
+ [data-panel=pick] .foot .primary{flex:0 0 auto;min-width:102px;padding:6px 12px}
+ [data-panel=pick] .foot{padding-top:8px;gap:5px}
+}
+@media(max-width:360px){
+ .roster-head,.pick-by-role{gap:6px}
+ .roster-head .primary{min-width:0;padding:6px 9px}
+ .pick-by-role label{gap:3px}
+ .pick-by-role input[type=checkbox]{width:18px;height:18px}
+ .pick-facets button{font-size:13px}
+ .pick-types{gap:4px}
+ .pick-total{gap:7px}
+ .pick-total b{font-size:15px}
+ [data-panel=pick] .foot .primary{min-width:90px;padding:6px}
+}
+@media(max-height:560px){
+ [data-panel=pick] .body{scroll-padding-top:8px}
+ .pick-filterbar{position:static}
+ .pick-filterbar,.pick-result{padding-block:5px}
+ .pick-facets{gap:4px;margin-top:4px}
+}
+@media(max-height:405px) and (min-width:640px){
+ .pick-facets{grid-template-columns:1fr 1fr;gap:12px}
+}

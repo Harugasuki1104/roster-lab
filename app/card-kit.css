@@ -1,0 +1,109 @@
+.step-tip{color:#576e78;font-size:13px;line-height:1.55;margin:3px 0 10px}
+.step-group,.step-box,.step-line,.step-detail,.step-mode{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.step-group{margin:14px 0 20px;border:1px solid #cfdedc;border-radius:13px;overflow:hidden;padding:0 12px 12px;background:#f6f9f9}
+.step-head,.step-controls,.step-mode{display:flex;align-items:center;gap:8px}
+.step-head{margin:0 -12px 0;padding:8px 14px;line-height:1.45;background:#183e47;color:#fff;justify-content:space-between;min-height:48px}
+.step-head strong{font-size:16px;min-width:0}.step-head small{color:#d2e4e5;flex:none}
+.step-head button.link,.step-head button.link:hover{background:#28515a;color:#fff;border:1px solid #65858a;border-radius:8px;font-size:13px;padding:5px 10px;min-height:34px;flex:none}
+details.step-mixed{margin:4px 2px -2px;padding:0;background:none;border:none}
+.step-mixed summary{color:#16675f;cursor:pointer;font-size:13px;line-height:1.5;padding:7px 0}
+.step-mixed button.step-bulk{display:block;width:100%;white-space:normal;text-align:left;border-top:1px solid #d3e1df;color:#234952;line-height:1.5;padding:9px 0}
+.step-box{margin-top:11px;border:1px solid #d9e4e4;border-radius:10px;background:white;overflow:hidden}
+.step-hint{background:#eaf1f1;color:#47636c;font-size:13px;line-height:1.55;padding:7px 13px}
+.step-line{position:relative;--countwidth:128px;color:#1d3c47}
+.step-line+.step-line{border-top:1px solid #e4eceb}
+.step-line>.step-weapon{border:0;background:none;margin:0;padding:0}
+.step-weapon>summary,.card-weapon summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-width:0;gap:11px;text-align:left}
+.step-weapon>summary::-webkit-details-marker,.card-weapon summary::-webkit-details-marker{display:none}
+.step-weapon>summary{margin:0;padding:7px var(--countwidth) 7px 15px;min-height:57px;line-height:1.5;font-size:15px;font-weight:600;color:#344e58}
+.step-line.carried .step-weapon>summary{color:#122f39}
+.step-weapon>summary:before,.card-weapon summary:before{content:"";display:block;width:8px;height:8px;border-style:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);color:#61807e;flex-shrink:0}
+.step-weapon[open]>summary:before,.card-weapon[open]>summary:before{transform:rotate(45deg) translate(-1px,-1px);color:#006b5e}
+.step-weapon[open]>summary{color:#086b60}
+.step-weapon>summary,.step-controls button{-webkit-tap-highlight-color:transparent}
+.step-detail .step-profile-mode{grid-column:1/-1;color:#245856;background:#edf5f4;padding:5px 10px;font-size:12px;margin-bottom:-7px}
+.step-weapon>summary small{display:block;font-size:11px;color:#0b6b62}
+.step-line:has(.step-controls.fixed){--countwidth:58px}
+.step-controls{position:absolute;right:9px;top:7px;gap:2px;justify-content:flex-end;height:42px;font-variant-numeric:tabular-nums}
+.step-controls output{display:inline-block;min-width:30px;text-align:center;font-size:17px;font-weight:700;line-height:1.4;color:#62747a}
+.carried .step-controls output{color:#0b5953}
+.step-controls.fixed{padding-right:5px}.step-controls.fixed output{font-size:15px}
+.step-controls button,.pk-gear .step-controls button{display:inline-flex;justify-content:center;align-items:center;font:600 21px/1 system-ui;padding:0;min-height:40px;height:40px;width:40px;min-width:40px;border-radius:10px;background:#e8f4f1;border:1px solid #beddd5;color:#076459;touch-action:manipulation}
+.step-controls button[data-dir=plus]:not(:disabled){background:#076e61;color:#fff;border-color:#076e61}
+.step-controls button:disabled{cursor:default;background:#f3f5f5;color:#b3bfc1;opacity:1;border-color:#eef1f2}
+.step-controls button:not(:disabled):active{transform:scale(.92)}
+.step-weapon>summary:focus-visible,.card-weapon summary:focus-visible{outline:2px solid #167568;outline-offset:-3px}
+.step-fee{font-size:12px;color:#9b5600;white-space:nowrap}
+.step-detail{margin:0 12px 12px}
+.step-detail .step-english,.step-mode span{font-size:12px;line-height:1.6;color:#5d747b}
+.step-detail .step-english{margin:-3px 0 8px}
+.step-mode{margin:8px 0}.step-mode select{min-width:0;text-overflow:ellipsis;flex:1}.step-mode span{max-width:32%}
+.step-detail .weapon-stat{display:grid;grid-template-columns:minmax(55px,1fr) minmax(190px,3.6fr);align-items:center;gap:7px 0;margin:7px 0 0;padding:0;border:1px solid #d3e1df;border-radius:9px;overflow:hidden}
+.step-detail .weapon-stat .reach{align-self:stretch;justify-self:stretch;display:flex;justify-content:center;align-items:center;padding:5px 4px;text-align:center;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;border-radius:0}
+.step-detail .weapon-stat .stat-pack{align-self:stretch;display:grid;width:100%;max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:#f5f8f8;border-radius:0;padding:5px 0}
+.step-detail .weapon-stat .stat-pack span{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.4;padding:1px;border-left:1px solid #dce6e4}
+.step-detail .stat-pack small{font-size:12px}.step-detail .stat-pack b{font-size:14px;white-space:normal}
+.step-detail .weapon-stat .traits{grid-column:1/-1;font-size:12px;padding:0 9px 7px;line-height:1.6;color:#0e655d}
+
+@media(max-width:550px){
+ .step-group{padding:0 8px 8px;margin:12px 0}
+ .step-head{margin:0 -8px;padding:7px 10px}
+ .step-head strong{font-size:15px}.step-hint{font-size:12.5px;padding:7px 10px}
+ .step-box{margin-top:8px}.step-weapon>summary{padding-left:11px;font-size:14px;gap:8px}
+ .step-controls{right:6px}.step-line{--countwidth:122px}
+ .step-detail{margin:0 8px 9px}.step-detail .weapon-stat{grid-template-columns:minmax(46px,1fr) minmax(0,4fr)}
+ .step-detail .weapon-stat .stat-pack b{font-size:13px}.step-tip{font-size:12px}
+ .step-detail .weapon-stat .stat-pack small{font-size:11px}
+}
+@media(max-width:355px){
+ .step-controls button,.pk-gear .step-controls button{width:35px;min-width:35px;min-height:40px}
+ .step-controls output{min-width:24px;font-size:15px}
+ .step-line{--countwidth:106px}.step-group{padding:0 5px 5px}.step-head{margin:0 -5px}
+ .step-weapon>summary{font-size:13px;gap:7px;padding-left:8px}
+ .step-detail .weapon-stat .stat-pack b{font-size:12px}
+}
+
+/* Reference card. Keep the rule text at reading size even in narrow dialogs. */
+.card-rules,.rule-entry,.rule-gear-note,.card-weapons{min-width:0;overflow-wrap:anywhere}
+details.rule-section,details.card-weapons{margin:15px 0 0;border-radius:12px;border:1px solid #d6e3e2;background:white;overflow:hidden;max-width:100%}
+details.rule-section>summary,details.card-weapons>summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:48px;line-height:1.45;background:#edf5f4;color:#174b4a;font-size:16px;font-weight:750;list-style:none;padding:9px 15px}
+details.card-weapons>summary{background:#f2f5f6;color:#274e5b;flex-wrap:wrap}
+details.rule-unit>summary{background:#173f49;color:white}
+.rule-section>summary::-webkit-details-marker,.card-weapons>summary::-webkit-details-marker{display:none}
+.rule-section>summary:after,.card-weapons>summary:after{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 2px 0 auto}
+.rule-section[open]>summary:after,.card-weapons[open]>summary:after{transform:rotate(225deg);margin-top:4px}
+.rule-section>summary>span,.card-weapons>summary>span{font:650 13px/22px system-ui;font-variant-numeric:tabular-nums;min-width:23px;border-radius:7px;background:#d6e8e6;color:#174d4a;text-align:center}
+.rule-unit>summary>span{background:#33606a;color:#fff}
+.rule-section>summary>small,.card-weapons>summary>small{font-size:12px;font-weight:500;color:#526a71}
+.card-weapons .weapon-table{margin:0}.card-weapons .paired-count,.card-weapons h3{margin:10px 14px}
+.rule-entry{margin:0 16px;padding:15px 0 16px;line-height:1.65}
+.rule-entry+.rule-entry{border-top:1px solid #dfe8e7}
+.rule-name{display:flex;flex-wrap:wrap;gap:2px 10px;line-height:1.45;align-items:baseline}
+.rule-name>b{font-size:16px;color:#103b43}
+.rule-name>small{font-size:13px;color:#566f79;font-weight:400}
+.rule-entry p,.rule-gear-note p{margin:6px 0 0;font-size:15px;color:#253f49;line-height:1.68}
+.rule-entry ul,.rule-gear-note ul{margin:10px 0 0;background:#f1f7f6;padding:1px 13px;border-radius:8px;list-style:none}
+.rule-entry li,.rule-gear-note li{font-size:14px;padding:9px 0;line-height:1.65;color:#213e45;margin:0}
+.rule-entry li+li,.rule-gear-note li+li{border-top:1px solid #d3e6e3}
+.rule-entry li strong,.rule-gear-note li strong{font-weight:700;color:#096758}
+.rule-joins{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
+.rule-joins>b{color:#416069;margin-right:4px}.rule-joins>span{border:1px solid #d7e7e4;background:#f7fbfa;color:#13655c;border-radius:7px;padding:2px 7px}
+.rule-source{color:#596e75;font-size:13px;line-height:1.6;margin:12px 0 6px}
+.rule-entry p.rule-outdated,.rule-gear-note p.rule-outdated{color:#8a4a14}
+.rule-gear-note p{font-size:14px}
+@media(max-width:640px){
+ details.card-weapons>summary,details.rule-section>summary{padding:9px 12px}
+ .rule-entry{padding:13px 0;margin:0 12px}
+ .rule-name{display:block}.rule-name>small{display:block;margin-top:1px}
+ .rule-entry ul{padding:0 11px}.rule-entry li strong{display:block;margin:0 0 1px}.rule-entry li strong+span{display:inline}
+}
+@media(max-width:410px){details.card-weapons>summary>small{display:none}}
+
+/* Keyword reference stays inside the optional weapon profile. */
+details.trait-info{display:block;min-width:0;width:100%;max-width:100%;background:none;border:none;margin:0;padding:0;white-space:normal;text-align:left;font-weight:400}
+details.trait-info>summary{display:list-item;cursor:pointer;color:#12675d;font-size:12.5px;line-height:1.55;list-style:revert;text-align:left;overflow-wrap:anywhere;padding:4px 0;margin:0;min-height:0;font-weight:500}
+details.trait-info>summary::marker{color:#43817b}
+details.trait-info>div{border-top:1px solid #dfeae9;margin-top:3px;padding:6px 0;font-size:13px;font-weight:400;color:#35505c;white-space:normal;line-height:1.6}
+details.trait-info>div>b{color:#135c55;font-size:13px}
+details.trait-info[open]{max-width:52ch}
+.step-detail details.trait-info[open]{max-width:none}

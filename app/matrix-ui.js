@@ -10,6 +10,44 @@ function highlight(i,j){
  for(const x of $('matrix').querySelectorAll('.line'))x.classList.remove('line');
  for(const x of $('matrix').querySelectorAll('[data-row="'+i+'"],[data-col="'+j+'"]'))x.classList.add('line')
 }
+// Menus contain only ordinary melee profiles of a single model. The
+// ranged entries and all additional attacks stay in place on a switch.
+function primaryControls(a,o){
+ if(!a.primary?.length||!['fight','both'].includes(o.phase))return;
+ const container=document.createElement(a.primary.length>3?'details':'section');
+ container.className='primary-controls';
+ const caption=document.createElement(a.primary.length>3?'summary':'b');
+ caption.textContent='近战主武器'+(a.primary.length>1?' · '+a.primary.length+' 个模型可选':'');
+ container.append(caption);
+ const tip=document.createElement('p');
+ tip.textContent='每个模型选一把，额外攻击自动加入。切换会重算本单位对全部目标的结果，不改写原军表。';
+ container.append(tip);
+ for(const [i,row] of a.primary.entries()){
+  const line=document.createElement('label'),name=document.createElement('span'),sel=document.createElement('select');
+  name.textContent=row.model;line.append(name,sel);
+  sel.setAttribute('aria-label',row.model+'的近战主武器');
+  sel.dataset.primary=i;
+  const stat=document.createElement('small');
+  row.choices.forEach(([w],j)=>{
+   const opt=document.createElement('option');opt.value=j;opt.textContent=w.name+(w.grantedBy?' · 强化':'');sel.append(opt);
+   if(j===row.index)stat.textContent='A '+w.a+'　WS '+w.bs+'+　S '+w.s+'　AP '+(w.ap?'−'+w.ap:0)+'　D '+w.d
+  });
+  sel.value=row.index;
+  sel.onchange=()=>{
+   const chosen=+sel.value,weapons=row.choices[chosen],idx=a.weapons.findIndex(w=>w.primarySlot===i);
+   if(idx<0||!weapons?.length)return;
+   a.weapons=a.weapons.filter(w=>w.primarySlot!==i);
+   a.weapons.splice(idx,0,...weapons);row.index=chosen;
+   const open=container.open;
+   stale='';redraw();
+   const active=$('inspector').querySelector('.primary-controls');
+   if(active&&open)active.open=true;
+   active?.querySelector('[data-primary="'+i+'"]')?.focus({preventScroll:true})
+  };
+  line.append(stat);container.append(line)
+ }
+ $('inspector').querySelector('.metricbar').after(container)
+}
 function updateSelection(){
  const [i,j]=pick,cell=$('m'+i+'-'+j);
  for(const x of $('matrix').querySelectorAll('.picked,.selected')){x.classList.remove('picked','selected');x.removeAttribute('aria-current')}
@@ -22,8 +60,8 @@ function updateSelection(){
  const datum=(title,k,ratio='',isp=false)=>'<div><span>'+title+'</span><strong>'+(isp?percent(x[k]):fmt(x[k]))+'</strong><small>'+ratio+'</small>'+(p?'<em>变化 '+signed((x[k]-p[k])*(isp?100:1))+(isp?' 个百分点':'')+'</em>':'')+'</div>';
  
  const liveEffects=[];
- if(a.side==='A'&&!a.sister&&o.chosen)liveEffects.push('帝皇亲选');
- if(a.iron&&o.iron)liveEffects.push('钢铁风暴');
+ if(a.cus&&!a.sister&&a.det?.includes('帝皇亲选')&&o.chosen)liveEffects.push('帝皇亲选');
+ if(a.sm&&a.vehicle&&!a.walker&&o.phase!=='fight'&&a.det?.includes('钢铁风暴矛头')&&o.iron)liveEffects.push('钢铁风暴');
  const pack=x.profile.map((m,i)=>{
   const nm=m.char?leaders[t.id]:t.bodyguard?'护卫':t.vehicle?'载具':'队员';
   return nm+' '+m.h+'W · '+m.sv+'+'+(m.iv<7?' / '+m.iv+'++':'')+(m.fn?' · '+m.fn+'+++':'')+(m.mfn&&(!m.fn||m.fn>m.mfn)?' · 致命伤 '+m.mfn+'+++':'')+(m.pfn?' · 灵能 '+m.pfn+'+++':'')+(m.dr?' · D−'+m.dr:'')
@@ -38,10 +76,14 @@ function updateSelection(){
  const hist=Array.from(x.hit,(v,d)=>'<div data-bin="'+d+'" title="'+d+' 点伤害 · '+percent(v)+'"><i style="height:'+(v===0?0:Math.max(.65,97*v/high))+'%"></i></div>').join('');
  const ttip='防御按分配顺序排列。'+(hooks.tip?.(t,o)||'');
  $('inspector').innerHTML='<h2>'+name+'　·　'+mask[o.phase]+(o.phase!=='fight'?' '+o.dist+'″':'')+'</h2><p class="match">'+a.long+'（'+a.points+' 分）　→　'+t.long+'（'+t.points+' 分）</p>'+
+  (a.deck||t.deck?'<div class="deck-note">'+(a.deck?
+   (['shoot','both'].includes(o.phase)?'射击孔 '+a.deck.used+' / '+a.deck.slots+'，先结算借用武器，再结算车载武器。'+(liveEffects.includes('钢铁风暴')?'钢铁风暴共用 1 次命中重投和 1 次造伤重投。':'')+'乘员自身技能不随枪转移。':'射击孔仅在己方射击阶段可用。本阶段只计载具自身。'):'')+
+   (t.deck?'目标只计算载具的防御和血量，未模拟毁车后乘员下车。':'')+' 组合与单独结果供对比，请勿相加。</div>':'')+
   '<div class="metricbar">'+datum('实际扣血','dmg',' / '+t.hp+' W')+datum('平均击杀模型','kills',' / '+t.count)+datum('满血灭队','wipe','',true)+(t.bodyguard?datum('清光护卫','guard','',true)+datum('击杀'+leaders[t.id],'leader','',true):'')+'</div>'+
   cpPanel(x,o)+'<div class="split"><div class="colwide"><h3>按结算顺序拆解</h3>'+(x.contact?'<table><thead><tr><th>武器 / 技能</th><th>总 A</th><th>命中</th><th>S</th><th>造伤</th><th>AP</th><th>D</th><th>扣血</th><th>击杀</th></tr></thead><tbody>'+total+'</tbody></table><p>命中与造伤已含修正，D 列含热熔、未减伤。扣血和击杀已按目标剩余血量与防御结算。若有多种存活状态，展示概率最高分支的武器档位，期望包含全部分支。'+(liveEffects.length?'本格按'+liveEffects.join('、')+'跨武器共享重掷。':'')+'</p>':'<p>本距离没有可用武器或独立技能。</p>')+'</div>'+
   '<div><div class="hlabel"><h3>实际扣血分布</h3><b id="barHover"></b></div><div class="hist" id="hist">'+hist+'</div><div class="axis"><span>0 W</span><span>'+Math.floor(t.hp/2)+' W</span><span>'+t.hp+' W · 灭队</span></div>'+
   '<p>移动或点按柱子查看概率。金色柱为清空全队。</p><h3 style="margin-top:16px">目标防御　T'+t.t+'</h3><div class="statline">'+def+'</div><p>'+ttip+'</p></div></div>';
+ primaryControls(a,o);
  const box=document.createElement('details');box.className='audit';
  const sm=document.createElement('summary');sm.textContent='核对双方配装、规则覆盖与数据卡';box.append(sm);
  for(const u of [a,t]){

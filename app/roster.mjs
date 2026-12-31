@@ -1,3 +1,5 @@
+import {inspectRides} from './transport.mjs';
+import {readDetachments,chosenTitles} from './enhancement-info.mjs';
 import {recoverIndent} from './flat-import.mjs';
 import {formationContext} from './formation.mjs';
 import {availableUpgrades,upgradeStatus,promoted} from './upgrades.mjs';
@@ -18,7 +20,7 @@ export function fromText(db,text){
  const line=raw.detachment||'',mission=line.match(/[（(]([^()（）]*?)[）)]\s*[（(]\s*\d+\s*DP/i);
  const r=empty(raw.name||'未命名军表',raw.faction||'未识别',number(text.match(/(?:突击|突袭|大战|入侵|突袭战|打击部队|全面战争)\s*[（(](\d+)[）)]/)?.[1])||2000);
  r.source=text;r.code=raw.code||'';r.declared=raw.points;r.warnings=raw.warnings;
- r.det=simple(line.replace('内环打击部队','内环特遣队')).split(/[,，、]/).map(x=>x.trim()).filter(Boolean);r.mission=mission?.[1]||'';
+ r.det=readDetachments(db,r,simple(line.replace('内环打击部队','内环特遣队')));r.mission=mission?.[1]||'';
  r.units=raw.units.map(u=>({members:u.members.map(x=>{
   // 角色可能同时见于特勤、死亡守望支援或主军。文本附上来源，JSON 使用独立价目 ID。
   const tagged=x.name.match(/〔(帝国特勤|死亡守望支援|本阵)〕$/);
@@ -81,10 +83,10 @@ export function inspect(db,r){
    const fit=fitMember(db,m);fits.set(m,fit);
    if(c&&entry&&!fit.ok){
     for(const failure of fit.errors)err(failure);
-    const fixes=repairOptions(db,m);
+    const fixes=fit.loose?[]:repairOptions(db,m);
     if(fixes.length)err('可修正为「'+fixes.slice(0,3).map(x=>x.label).join('」或「')+'」')
    }
-   if(m.gear.some(g=>g.carrier&&!m.models.some(p=>p.name===g.carrier)))err('部分装备仍指向已删除的模型');
+   if(m.gear.some(g=>g.carrier&&g.carrier!=='*'&&!m.models.some(p=>p.name===g.carrier)))err('部分装备仍指向已删除的模型');
    if(m.override!=null)err('已手动指定分数');
    if(m.original!=null&&m.original!==value)err('原表 '+m.original+' 分，现为 '+value+' 分');
    if(!c)err('需要绑定数据卡');
@@ -103,10 +105,13 @@ export function inspect(db,r){
   if(!lines[i].warnings.includes(msg))lines[i].warnings.push(msg)
  }
  issues.push(...allies.bad,...upgrades.issues);
- return {total,limit:r.limit,models,cost,fits,formation,upgrades,issues,lines,dp,allies,alerts:issues.length+lines.reduce((s,l)=>s+l.warnings.length,0)}
+ const rides=inspectRides(db,r,{fits,upgrades});
+ for(const v of rides.list)lines[v.i].warnings.push(...v.notes);
+ for(const b of rides.byRider.values())lines[b.i].warnings.push(...b.notes);
+ return {total,limit:r.limit,models,cost,fits,formation,upgrades,issues,lines,dp,allies,rides,alerts:issues.length+lines.reduce((s,l)=>s+l.warnings.length,0)}
 }
 export function toText(db,r){
- const summary=inspect(db,r),out=[r.name+'('+summary.total+'分)',r.code?'编码：'+r.code:'',r.faction,r.det.join(',')+'('+r.mission+')('+summary.dp+'DP)','突击('+r.limit+')'];
+ const summary=inspect(db,r),out=[r.name+'('+summary.total+'分)',r.code?'编码：'+r.code:'',r.faction,chosenTitles(db,r).join(',')+'('+r.mission+')('+summary.dp+'DP)','突击('+r.limit+')'];
  for(const [i,u] of r.units.entries()){
   out.push('','-------------------',u.members.length>1?'联合单位：'+(i+1):'其他单位');
   for(const m of u.members){
@@ -115,7 +120,7 @@ export function toText(db,r){
    const label=peers.some(v=>v.ally?.route==='agents')&&peers.some(v=>v.ally?.route!=='agents')?'〔'+(origin==='agents'?'帝国特勤':origin==='watch'?'死亡守望支援':'本阵')+'〕':'';
    out.push(m.name+label+(m.warlord?'(主将)':'')+'('+summary.cost.get(m).value+'分)');
    if(m.role)out.push('进行联合的单位：'+m.role);
-   for(const e of m.upgrades)out.push('强化：'+e.name+'；分数：'+e.points);
+   for(const e of m.upgrades)out.push('强化：'+(summary.upgrades.held.get(e)?.title||e.name)+'；分数：'+e.points);
    out.push('单位组成：');
    for(const [j,p] of m.models.entries()){
     out.push('\t· '+p.count+'x '+p.name);

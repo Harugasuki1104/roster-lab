@@ -68,7 +68,7 @@ export function duelPicker({db,dlg,modal,close,library},accept){
   open(index,side,attach=false){
    directory??=allChoices(db);
    pick={index,side,mode:attach?'join':'unit',faction:side.r?.faction||'',search:'',
-    attached:attach?joinChoices(db,side):[],saved:attach?[]:savedChoices(library())};
+    attached:attach?joinChoices(db,side):[],saved:attach?[]:savedChoices(library(),db)};
    if(!directory.map.has(pick.faction))pick.faction='';
    show()
   },
