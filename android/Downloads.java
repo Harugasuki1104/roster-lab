@@ -77,7 +77,7 @@ final class Downloads {
             remote.setReadTimeout(25000);
             remote.setUseCaches(false);
             remote.setRequestProperty("Accept-Encoding", "identity");
-            remote.setRequestProperty("User-Agent", "RosterLab/0.2.4");
+            remote.setRequestProperty("User-Agent", "RosterLab/0.2.8");
             if (remote.getResponseCode() != 200) throw new IOException("Unexpected status");
             long size = remote.getContentLengthLong();
             if (size > limit || (exact && size >= 0 && size != limit)) throw new IOException("Unexpected size");
